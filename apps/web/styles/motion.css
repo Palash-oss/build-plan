@@ -1,0 +1,171 @@
+/* Motion, from mockup/index.html ("liquid + motion"). */
+.btn,
+.opt,
+.types button,
+.vchips button,
+.seg button,
+.cats button,
+.views button {
+  position: relative;
+  overflow: hidden;
+}
+.rip {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.22;
+  transform: scale(0);
+  animation: rip 0.65s var(--ease) forwards;
+}
+@keyframes rip {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* page entry */
+.vin > * {
+  animation: vin 0.7s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes vin {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vin .stg i {
+  animation: grow 0.9s var(--ease) both;
+  animation-delay: calc(200ms + var(--i, 0) * 25ms);
+  transform-origin: left;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* sliding nav highlight */
+.nind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 10px;
+  background: var(--acc-soft);
+  transition:
+    transform 0.5s var(--spring),
+    height 0.3s var(--ease),
+    opacity 0.2s;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* cursor glow */
+.card::before,
+.feat > div::before,
+.types button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--cob) 9%, transparent),
+    transparent 70%
+  );
+}
+.card,
+.feat > div,
+.types button {
+  position: relative;
+}
+.card:hover::before,
+.feat > div:hover::before,
+.types button:hover::before {
+  opacity: 1;
+}
+.glow {
+  position: relative;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--cob) 14%, transparent),
+    transparent 70%
+  );
+}
+.glow:hover::before {
+  opacity: 1;
+}
+
+/* reveal on scroll */
+[data-rv] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.9s var(--ease),
+    transform 0.9s var(--ease);
+}
+[data-rv].rv-in {
+  opacity: 1;
+  transform: none;
+}
+.feat[data-rv] > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease),
+    transform 0.8s var(--ease);
+}
+.feat[data-rv].rv-in > * {
+  opacity: 1;
+  transform: none;
+}
+.feat[data-rv].rv-in > *:nth-child(2) {
+  transition-delay: 0.12s;
+}
+.feat[data-rv].rv-in > *:nth-child(3) {
+  transition-delay: 0.24s;
+}
+
+.toast {
+  animation: tin 0.55s var(--spring) both;
+}
+@keyframes tin {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px) scale(0.95);
+  }
+}
+:focus-visible {
+  outline: 2px solid var(--cob-t);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rv],
+  .feat[data-rv] > * {
+    opacity: 1;
+    transform: none;
+  }
+}

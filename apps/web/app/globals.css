@@ -5,6 +5,7 @@
 
 @import "../styles/tokens.css";
 @import "../styles/base.css";
+@import "../styles/motion.css";
 
 /* Tailwind theme values taken from the mockup's tokens. */
 @theme inline {

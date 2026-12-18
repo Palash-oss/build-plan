@@ -20,7 +20,7 @@ export default async function Styleguide() {
         <Button variant="pri">{t("primary")}</Button>
         <Button>{t("secondary")}</Button>
         <Button variant="ghost">{t("ghost")}</Button>
-        <Button variant="pri" size="sm">
+        <Button variant="pri" size="sm" magnetic data-testid="mag">
           {t("small")}
         </Button>
       </div>
@@ -43,6 +43,18 @@ export default async function Styleguide() {
         <p className="ink2">{t("cardBody")}</p>
       </Card>
       <Field label={t("fieldLabel")} placeholder={t("fieldPlaceholder")} />
+      <div style={{ height: "120vh" }} aria-hidden="true" />
+      <section className="card" data-rv data-testid="reveal">
+        <div className="bd">
+          <h3>{t("motionTitle")}</h3>
+          <p className="num" style={{ fontSize: 32 }}>
+            {t("currency")}
+            <span data-count="48800" data-fmt="in" data-testid="count">
+              {t("zero")}
+            </span>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

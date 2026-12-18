@@ -44,7 +44,7 @@ test("buttons are pill-shaped and the primary is accent blue", async ({ page }) 
   const pri = page.locator("[data-testid=buttons] .btn.pri").first();
   await expect(pri).toHaveCSS("background-color", "rgb(31, 59, 232)");
   await expect(pri).toHaveCSS("border-radius", "999px");
-  await expect(page.locator(".card")).toHaveCSS("border-radius", "14px");
+  await expect(page.locator(".card").first()).toHaveCSS("border-radius", "14px");
 });
 
 test("segmented toggle selects one option", async ({ page }) => {
