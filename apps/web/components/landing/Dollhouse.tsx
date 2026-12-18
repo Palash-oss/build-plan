@@ -1,0 +1,84 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Seg } from "@/components/ui/Seg";
+import { SAMPLE_FLAT, hasTour, roomArea, roomName, type FlatRoomKey } from "@/lib/plans/flat";
+import { SAMPLE } from "@/lib/sample";
+
+type State = "finished" | "today";
+
+/** Rooms with chips on phones, where the pins are too small to tap. */
+const CHIPS: FlatRoomKey[] = ["living", "kitchen", "master", "bed2"];
+
+export const tourHref = (k: FlatRoomKey) => `/tour?room=${k}`;
+
+/**
+ * Cutaway render of the sample flat with room pins. Pins of rooms with a 360° view open the tour.
+ * The on-site render is labelled with the week and as a render (never passed off as a photo).
+ */
+export function Dollhouse() {
+  const t = useTranslations("landing");
+  const router = useRouter();
+  const [state, setState] = useState<State>("finished");
+  return (
+    <div className="doll" id="ldoll">
+      <div className="dimg">
+        {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized webp render */}
+        <img
+          src={`/img/doll_${state}.webp`}
+          alt={state === "finished" ? t("tour.altFinished") : t("tour.altToday", { week: SAMPLE.week })}
+          data-dimg
+        />
+        {state === "today" && <span className="rlab">{t("onSite", { week: SAMPLE.week })}</span>}
+      </div>
+      <div className="dolltog">
+        <Seg
+          label={t("tour.show")}
+          value={state}
+          onChange={setState}
+          options={[
+            { value: "finished", label: t("tour.finished") },
+            { value: "today", label: t("tour.today") },
+          ]}
+        />
+      </div>
+      <div data-pins>
+        {SAMPLE_FLAT.pins.map(([k, u, v]) => {
+          const style = { left: `${u * 100}%`, top: `${v * 100}%` };
+          const body = (
+            <>
+              {roomName(k)}
+              <span>{t("tour.area", { area: roomArea(k) })}</span>
+            </>
+          );
+          return hasTour(k) ? (
+            <button
+              key={k}
+              type="button"
+              className="pin"
+              style={style}
+              data-goroom={k}
+              aria-label={t("tour.open", { room: roomName(k) })}
+              onClick={() => router.push(tourHref(k))}
+            >
+              {body}
+            </button>
+          ) : (
+            <span key={k} className="pin" style={{ ...style, cursor: "default" }}>
+              {body}
+            </span>
+          );
+        })}
+      </div>
+      <div className="dchips">
+        {CHIPS.map((k) => (
+          <Link key={k} className="btn sm" href={tourHref(k)} data-goroom={k}>
+            {roomName(k)}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

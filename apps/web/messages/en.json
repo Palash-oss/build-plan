@@ -81,6 +81,86 @@
         "office": "Office",
         "clinic": "Clinic"
       }
+    },
+    "onSite": "On site, week {week} · render",
+    "tour": {
+      "h2": "The whole floor, every room, every corner.",
+      "lede": "A 3D model of your exact flat. Lift the roof off to see the layout, then step into any room and look around in 360°, as it stands on site this week or as it will look finished.",
+      "show": "Show",
+      "finished": "Finished",
+      "today": "On site today",
+      "altFinished": "Photoreal cutaway of the whole 3-bedroom flat, furnished",
+      "altToday": "Render of the flat as it stands on site in week {week}: bare walls, materials stacked",
+      "area": "{area} m²",
+      "open": "Open {room} in the virtual tour"
+    },
+    "studio": {
+      "h2": "Choose finishes the way you’d spec a car.",
+      "lede": "Paint, floors, woodwork, kitchen, appliances. Every choice shows up on a photoreal view of your own flat, with its price and any site work it needs before plaster.",
+      "wipe": "Drag between two design versions",
+      "altA": "Living room with sage walls, walnut floor and a 55-inch TV",
+      "altB": "The same living room with terracotta walls, marble floor and a 65-inch TV",
+      "f1": "Versions both sides can edit",
+      "f1b": "You save a version, your builder proposes changes back. Each one is kept, priced and comparable side by side.",
+      "f2": "Notified on every change",
+      "f2b": "In the app, and on WhatsApp or email if you want. Nothing changes on site until both of you agree.",
+      "f3": "Site work flagged early",
+      "f3b": "A dishwasher needs a water point; a ceiling fan needs a hook in the slab. You see the cost now and the cost after plaster."
+    },
+    "any": {
+      "h2": "Flats, houses, shops, offices, clinics.",
+      "lede": "Every project starts from its plan. Upload the architect’s drawing or draw the rooms, and a realistic 3D model appears straight away, furnished, for every floor. Walk through it before a brick is laid.",
+      "cta": "Draw a plan and walk through it"
+    },
+    "decide": {
+      "h2": "Decide while it’s cheap. Pay for what you’ve seen.",
+      "lede": "Most disputes on a flat start with a decision made too late or a payment made blind. {app} puts both in front of you, with dates.",
+      "f1": "Cost now, cost later",
+      "f1b": "Every change shows what it costs today and after the walls close, with the last date to decide.",
+      "hob": "Move hob 30 cm left",
+      "hobBy": "By 11 Jan",
+      "now": "Decide now",
+      "nowAmt": "₹0",
+      "later": "After plaster",
+      "laterAmt": "₹14,000",
+      "f2": "Construction-linked payments",
+      "f2b": "Each instalment unlocks only when the stage is done and shown to you with site photos.",
+      "block": "Blockwork, 5%",
+      "paid": "Paid",
+      "plaster": "Plaster, 5%",
+      "next": "Next, after photos",
+      "f3": "A schedule in plain words",
+      "f3b": "Where the build is, what happens next, and which choices close when.",
+      "s1": "Electrical and plumbing",
+      "s1w": "Wk 14–17",
+      "s2": "Plaster, socket positions lock",
+      "s2w": "Wk 18",
+      "s3": "Flooring, tile choice locks",
+      "s3w": "Wk 22"
+    },
+    "builders": {
+      "alt": "Render of the same flat as it stands on site in week {week}: bare brick walls, materials stacked, no fittings yet",
+      "h2": "Fewer calls. Faster decisions. Cleaner collections.",
+      "lede": "Buyers who can see their flat decide sooner and dispute less. Your site team posts once a week; the platform turns it into a clear update for every buyer on that floor.",
+      "n1": "01",
+      "t1": "Post the week",
+      "b1": "Stage, progress and photos, per tower and floor.",
+      "n2": "02",
+      "t2": "Raise a decision",
+      "b2": "Cost now, cost later and a lock date. Reminders go out automatically.",
+      "n3": "03",
+      "t3": "Raise the demand",
+      "b3": "Attach milestone photos. Buyers see the proof before they pay.",
+      "cta": "See the developer side"
+    },
+    "cta": {
+      "h2": "Show buyers the home they’re paying for.",
+      "demo": "Open the demo",
+      "draw": "Draw a plan"
+    },
+    "foot": {
+      "note": "{app}. Working name. The project, people and amounts in this demo are samples; the renders are of a sample 3-bedroom flat.",
+      "demo": "Open the demo"
     }
   },
   "placeholder": {
@@ -90,7 +170,11 @@
     "demoTitle": "Demo",
     "demoBody": "The demo app is being built. Its screens arrive with the app shell.",
     "newProjTitle": "New project",
-    "newProjBody": "Drawing a plan and walking through it arrives with the plan editor in Phase 4c."
+    "newProjBody": "Drawing a plan and walking through it arrives with the plan editor in Phase 4c.",
+    "tourTitle": "Virtual tour",
+    "tourBody": "The virtual tour arrives in Phase 2. The room you picked opens there.",
+    "siteWeekTitle": "This week on site",
+    "siteWeekBody": "The developer side arrives with the app shell and Phase 2."
   },
   "plan3d": {
     "canvas": "3D model of the plan. In walk mode use W A S D or the arrow keys to walk and drag to look around.",
