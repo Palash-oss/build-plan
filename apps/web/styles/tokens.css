@@ -1,0 +1,40 @@
+/* Design tokens, copied from mockup/index.html :root. Plain hex values only, never light-dark():
+   some viewers force a dark scheme on embedded pages and would flip every light-dark() token. */
+:root,
+html,
+body {
+  color-scheme: light only;
+}
+:root {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --sunk: #f1f2f5;
+  --ink: #0a0b0e;
+  --ink2: #3a3e47;
+  --muted: #6b7080;
+  --line: #e3e5ea;
+  --line2: #cdd1d9;
+  --acc: #1f3be8;
+  --acc-h: #162cc0;
+  --acc-ink: #1a33cf;
+  --acc-soft: #e8ecff;
+  --on-acc: #ffffff;
+  --good: #1f6b45;
+  --good-soft: #e3f2e9;
+  --warn: #7a5b00;
+  --warn-soft: #f6efd8;
+  --neg: #b3261e;
+  --cob: #1f3be8;
+  --cob-ink: #0a0b0e;
+  --cob-hi: #c9d2ff;
+  --cob-t: #1f3be8;
+  --f: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --hf: var(--font-unbounded), "Unbounded", var(--font-manrope), system-ui, sans-serif;
+  --m: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  color-scheme: light;
+}
