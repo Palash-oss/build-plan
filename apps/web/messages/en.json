@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "description": "See your flat before it exists, and every week while it's built."
+  },
+  "home": {
+    "placeholder": "{app} is being built. The landing page arrives in ticket 5."
+  }
+}
