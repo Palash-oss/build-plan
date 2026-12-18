@@ -1,4 +1,5 @@
 import type { BuildingType, Plan, Room } from "@/lib/three/plan";
+import { SAMPLE_FLAT } from "@/lib/plans/flat";
 
 /**
  * Sample plans per building type, from mockup/newproj.js (the flat is mockup/app.js ROOMS without the
@@ -14,19 +15,9 @@ export const SAMPLE_PLANS: Record<BuildingType, Sample> = {
     sample: true,
     plot: [14, 10],
     floors: [
-      [
-        R("Living and dining", 0, 0, 7.6, 5.6),
-        R("Kitchen", 7.6, 0, 10.4, 4.4),
-        R("Bedroom 2", 10.4, 0, 14, 4.4),
-        R("Corridor", 7.6, 4.4, 14, 5.6),
-        R("Entrance", 7.0, 5.6, 9.0, 10),
-        R("Bathroom 2", 9.0, 5.6, 11.0, 8.4),
-        R("Store", 9.0, 8.4, 11.0, 10),
-        R("Bedroom 3", 11.0, 5.6, 14, 10),
-        R("Main bedroom", 0, 5.6, 4.6, 10),
-        R("Dressing", 4.6, 5.6, 7.0, 7.6),
-        R("Main bathroom", 4.6, 7.6, 7.0, 10),
-      ],
+      Object.entries(SAMPLE_FLAT.rooms)
+        .filter(([k]) => k !== "balcony")
+        .map(([, r]) => R(r.name, r.x0, r.y0, r.x1, r.y1)),
     ],
   },
   house: {

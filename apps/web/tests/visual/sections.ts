@@ -15,4 +15,20 @@ export const PAIRS: Pair[] = [
     mockup: { url: mock(), selector: "#live3d" },
     app: { url: "/", selector: "#live3d" },
   },
+  // The rest of the landing page, section by section.
+  ...(
+    [
+      ["landing-tour", "#tourl"],
+      ["landing-studio", "#studiol"],
+      ["landing-any", "#anyl"],
+      ["landing-decide", "#decide"],
+      ["landing-builders", "#builders"],
+      ["landing-cta", "section.cta"],
+      ["landing-footer", "footer.lfoot"],
+    ] as const
+  ).map(([name, selector]) => ({
+    name,
+    mockup: { url: mock(), selector },
+    app: { url: "/", selector },
+  })),
 ];
