@@ -4,5 +4,28 @@
   },
   "home": {
     "placeholder": "{app} is being built. The landing page arrives in ticket 5."
+  },
+  "styleguide": {
+    "h1": "Heading one",
+    "h2": "Heading two",
+    "h3": "Heading three",
+    "number": "₹48,800",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "ghost": "Ghost",
+    "small": "Small",
+    "onImage": "On image",
+    "onImageOutline": "On image, outline",
+    "tagDefault": "Next",
+    "tagOk": "Paid",
+    "tagWarn": "By 11 Jan",
+    "tagNeg": "Overdue",
+    "segLabel": "Show",
+    "segA": "Finished",
+    "segB": "On site",
+    "cardTitle": "Card",
+    "cardBody": "A card with a hairline border and a 14 px radius.",
+    "fieldLabel": "Name",
+    "fieldPlaceholder": "Your name"
   }
 }
