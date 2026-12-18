@@ -99,8 +99,14 @@ export function enterView(view: HTMLElement, reduce = prefersReduced()) {
   [...view.querySelectorAll<HTMLElement>("b.num")].slice(0, 12).forEach((b) => countText(b));
 }
 
-/** The nav highlight slides from the previous item to the current one. */
-export function slideNav(nav: HTMLElement, prev: { y: number; h: number } | null, reduce = prefersReduced()) {
+export type NavBox = { x: number; y: number; w: number; h: number };
+
+/**
+ * The nav highlight slides from the previous item to the current one. It follows x and width too, so
+ * it also works on the phone's sideways menu (the mockup's version only moved down and spanned the
+ * whole row), and the current item is scrolled into view there.
+ */
+export function slideNav(nav: HTMLElement, prev: NavBox | null, reduce = prefersReduced()): NavBox | null {
   const on = nav.querySelector<HTMLElement>("a.on");
   let ind = nav.querySelector<HTMLElement>(".nind");
   if (!ind) {
@@ -113,17 +119,24 @@ export function slideNav(nav: HTMLElement, prev: { y: number; h: number } | null
     ind.style.opacity = "0";
     return null;
   }
-  const y = on.offsetTop;
-  const h = on.offsetHeight;
+  const box = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
+  const place = (b: NavBox) => {
+    ind.style.right = "auto";
+    ind.style.transform = `translate(${b.x}px, ${b.y}px)`;
+    ind.style.width = `${b.w}px`;
+    ind.style.height = `${b.h}px`;
+  };
   if (prev && !reduce) {
     ind.style.transition = "none";
-    ind.style.transform = `translateY(${prev.y}px)`;
-    ind.style.height = `${prev.h}px`;
+    place(prev);
     void ind.offsetWidth;
     ind.style.transition = "";
   }
   ind.style.opacity = "1";
-  ind.style.transform = `translateY(${y}px)`;
-  ind.style.height = `${h}px`;
-  return { y, h };
+  place(box);
+  if (nav.scrollWidth > nav.clientWidth) {
+    const left = box.x - (nav.clientWidth - box.w) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: reduce || !prev ? "auto" : "smooth" });
+  }
+  return box;
 }

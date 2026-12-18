@@ -10,8 +10,25 @@ export const LIMIT = 0.02;
 /** Always masked: WebGL output varies between machines. */
 export const ALWAYS_MASK = ["canvas", ".p3d", ".tour"];
 
-export type Side = { url: string; selector: string };
-export type Pair = { name: string; mockup: Side; app: Side; mask?: string[] };
+export type Side = {
+  url: string;
+  selector: string;
+  /**
+   * Elements removed before the shot. Only for mockup-only content that a later phase brings (say why
+   * at the pair), never to hide a difference in something the app already has.
+   */
+  strip?: string[];
+};
+export type Pair = {
+  name: string;
+  mockup: Side;
+  app: Side;
+  mask?: string[];
+  /** Window size for this pair, when the project's default would cut the section off. */
+  viewport?: { width: number; height: number };
+  /** Run at one viewport only (the project name starts with this). */
+  only?: "visual-desktop" | "visual-phone";
+};
 
 /** The app's @font-face rules, pointed at the mockup server's copy of the same files. */
 const FONT_CSS = readFileSync(join(process.cwd(), "styles/fonts.css"), "utf8").replaceAll(
@@ -71,6 +88,11 @@ async function shoot(page: Page, side: Side, mask: string[]) {
   const el = page.locator(side.selector).first();
   await el.scrollIntoViewIfNeeded();
   await settle(page, side.selector);
+  if (side.strip?.length)
+    await page.evaluate(
+      (sels) => sels.forEach((s) => document.querySelectorAll(s).forEach((n) => n.remove())),
+      side.strip,
+    );
   const png = PNG.sync.read(await el.screenshot({ animations: "disabled", caret: "hide" }));
   // Mask rectangles relative to the section, in CSS pixels × device pixel ratio. (Playwright's own
   // mask option misplaces boxes when the section is taller than the viewport.)
