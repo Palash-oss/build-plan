@@ -8,8 +8,10 @@ test.use({ reducedMotion: "reduce" });
 for (const scheme of ["light", "dark"] as const) {
   for (const pair of PAIRS) {
     test(`${pair.name} matches the mockup, device ${scheme}`, async ({ browser }, info) => {
+      test.skip(!!pair.only && info.project.name !== pair.only, `${pair.name} runs in ${pair.only} only`);
       const ctx = await browser.newContext({
         ...info.project.use,
+        ...(pair.viewport && { viewport: pair.viewport }),
         colorScheme: scheme,
         reducedMotion: "reduce",
       });

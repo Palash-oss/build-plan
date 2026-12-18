@@ -2,7 +2,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 const MOCKUP_PORT = 3200;
+/** Same build, started with DEMO=0 (no demo controls). */
+const DEMO_OFF_PORT = 3101;
 process.env.MOCKUP_PORT = String(MOCKUP_PORT);
+process.env.DEMO_OFF_PORT = String(DEMO_OFF_PORT);
 
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
 const phone = {
@@ -64,6 +67,12 @@ export default defineConfig({
       // Never reuse: a stale server would test an old build.
       reuseExistingServer: false,
       timeout: 240_000,
+    },
+    {
+      command: "node tests/support/start-demo-off.mjs",
+      url: `http://localhost:${DEMO_OFF_PORT}`,
+      reuseExistingServer: false,
+      timeout: 300_000,
     },
     {
       command: "node tests/support/static-server.mjs",

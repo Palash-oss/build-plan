@@ -1,5 +1,7 @@
 import { MOCKUP, type Pair } from "./compare";
 
+const SHELL_PREVIEWS = [".side .foot label.f:has(#langSel)", ".side nav .n", ".bell .c"];
+
 export const mock = (hash = "") => `${MOCKUP}/${hash ? `#${hash}` : ""}`;
 
 /**
@@ -31,4 +33,24 @@ export const PAIRS: Pair[] = [
     mockup: { url: mock(), selector },
     app: { url: "/", selector },
   })),
+  // App shell. Removed from the mockup first: its language picker (a Phase 8 preview; English only
+  // until then) and its count badges on the menu and bell (they count seed data that Phase 2 adds).
+  {
+    name: "app-sidebar",
+    only: "visual-desktop",
+    // Tall enough for the whole sidebar: at 900 px the mockup's foot hangs below the sticky sidebar
+    // (a mockup bug the app fixes by scrolling the menu; tested in app-shell.spec.ts).
+    viewport: { width: 1440, height: 1100 },
+    mockup: { url: mock("overview"), selector: "aside.side", strip: SHELL_PREVIEWS },
+    app: { url: "/overview", selector: "aside.side" },
+  },
+  // Phone top bar: the layout deliberately differs. The mockup squeezes the menu to 0 px and squashes
+  // the bell and home button to fit one row (see the ticket 8 PR), so only the role select, which
+  // keeps its fixed size there, is compared. The bell is compared unsquashed in app-sidebar.
+  {
+    name: "app-topbar-role",
+    only: "visual-phone",
+    mockup: { url: mock("overview"), selector: ".side .foot", strip: SHELL_PREVIEWS },
+    app: { url: "/overview", selector: ".side .foot" },
+  },
 ];

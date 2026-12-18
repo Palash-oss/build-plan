@@ -166,15 +166,7 @@
   "placeholder": {
     "back": "Back to home page",
     "signInTitle": "Sign in",
-    "signInBody": "Sign-in with a phone OTP arrives in Phase 8. Until then, open the demo from the home page.",
-    "demoTitle": "Demo",
-    "demoBody": "The demo app is being built. Its screens arrive with the app shell.",
-    "newProjTitle": "New project",
-    "newProjBody": "Drawing a plan and walking through it arrives with the plan editor in Phase 4c.",
-    "tourTitle": "Virtual tour",
-    "tourBody": "The virtual tour arrives in Phase 2. The room you picked opens there.",
-    "siteWeekTitle": "This week on site",
-    "siteWeekBody": "The developer side arrives with the app shell and Phase 2."
+    "signInBody": "Sign-in with a phone OTP arrives in Phase 8. Until then, open the demo from the home page."
   },
   "plan3d": {
     "canvas": "3D model of the plan. In walk mode use W A S D or the arrow keys to walk and drag to look around.",
@@ -188,5 +180,57 @@
     "hintWalkTouch": "Use the arrows to walk, drag to look, tap the floor to go there.",
     "outside": "Outside",
     "area": "{m2} m²"
+  },
+  "app": {
+    "nav": {
+      "label": "App",
+      "views": {
+        "overview": "Overview",
+        "studio": "Design studio",
+        "tour": "Virtual tour",
+        "decisions": "Decisions",
+        "schedule": "Schedule",
+        "payments": "Payments",
+        "loan": "Home loan",
+        "snags": "Snag list",
+        "docs": "Documents",
+        "records": "Signed records",
+        "messages": "WhatsApp",
+        "boq": "Material list",
+        "interiors": "Interiors",
+        "specs": "Specifications",
+        "newproj": "New project",
+        "portfolio": "All flats",
+        "site-week": "This week",
+        "post": "Post from phone",
+        "site-req": "Raise a decision",
+        "site-pay": "Demands"
+      },
+      "groups": {
+        "money": "Money",
+        "handover": "Handover",
+        "more": "More"
+      }
+    },
+    "bell": {
+      "label": "Notifications, {n} unread",
+      "title": "Notifications",
+      "markAll": "Mark all read",
+      "empty": "Nothing yet.",
+      "also": "Also send to",
+      "wa": "WhatsApp",
+      "mail": "Email",
+      "demo": "Demo: nothing is actually sent."
+    },
+    "home": "Back to home page",
+    "viewingAs": "Viewing as",
+    "as": "{name}, {role}",
+    "roles": {
+      "owner": "owner",
+      "builder": "site engineer"
+    },
+    "projSize": "{bhk} BHK, {area} m² carpet",
+    "soon": "This screen arrives in Phase 2, built on sample data.",
+    "sample": "Sample project, people and amounts. Renders are of a sample 3-bedroom flat."
   }
 }
