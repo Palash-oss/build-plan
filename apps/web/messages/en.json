@@ -2,9 +2,6 @@
   "meta": {
     "description": "See your flat before it exists, and every week while it's built."
   },
-  "home": {
-    "placeholder": "{app} is being built. The landing page arrives in ticket 5."
-  },
   "styleguide": {
     "h1": "Heading one",
     "h2": "Heading two",
@@ -30,5 +27,35 @@
     "motionTitle": "Revealed on scroll",
     "currency": "₹",
     "zero": "0"
+  },
+  "landing": {
+    "nav": {
+      "label": "Site",
+      "tour": "Virtual tour",
+      "studio": "Design studio",
+      "decisions": "Decisions",
+      "developers": "For developers",
+      "signIn": "Sign in",
+      "demo": "Open the demo"
+    },
+    "hero": {
+      "label": "Your flat today and finished",
+      "wipe": "Drag between the site today and the finished flat",
+      "altFinished": "Photoreal render of the finished living and dining room",
+      "altToday": "Render of the same room as it stands on site in week {week}: bare brick, screed floor, materials stacked",
+      "today": "On site, week {week} · render",
+      "finished": "Finished, with your choices",
+      "h1": "See your flat before it exists. And every week while it’s built.",
+      "lede": "A photoreal model of every room, a weekly look at the real site, and every decision priced before it gets expensive.",
+      "demo": "Open the demo",
+      "developers": "For developers"
+    }
+  },
+  "placeholder": {
+    "back": "Back to home page",
+    "signInTitle": "Sign in",
+    "signInBody": "Sign-in with a phone OTP arrives in Phase 8. Until then, open the demo from the home page.",
+    "demoTitle": "Demo",
+    "demoBody": "The demo app is being built. Its screens arrive with the app shell."
   }
 }

@@ -1,11 +1,11 @@
-import { getTranslations } from "next-intl/server";
-import { APP } from "@/config/app";
+import { Hero } from "@/components/landing/Hero";
+import { SiteNav } from "@/components/landing/SiteNav";
 
-export default async function Home() {
-  const t = await getTranslations("home");
+export default function Landing() {
   return (
-    <main>
-      <p data-testid="placeholder">{t("placeholder", { app: APP.name })}</p>
-    </main>
+    <div id="site" className="vr">
+      <SiteNav />
+      <Hero />
+    </div>
   );
 }

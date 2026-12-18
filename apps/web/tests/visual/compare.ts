@@ -96,13 +96,19 @@ export async function compareSection(
   const mask = [...ALWAYS_MASK, ...(pair.mask ?? [])];
   const a = await shoot(mockPage, pair.mockup, mask);
   const b = await shoot(appPage, pair.app, mask);
+  // Guard against comparing a page with itself: the two shots must come from different servers.
+  const origins = [new URL(mockPage.url()).origin, new URL(appPage.url()).origin];
+  if (pair.mockup.url !== pair.app.url && origins[0] === origins[1])
+    throw new Error(`Both screenshots came from ${origins[0]}`);
+  if (pair.mockup.url !== pair.app.url && origins[0] !== MOCKUP)
+    throw new Error(`Mockup shot came from ${origins[0]}, not ${MOCKUP}`);
   const d = diff(a, b);
   await info.attach(`${pair.name}-mockup.png`, { body: PNG.sync.write(a), contentType: "image/png" });
   await info.attach(`${pair.name}-app.png`, { body: PNG.sync.write(b), contentType: "image/png" });
   await info.attach(`${pair.name}-diff.png`, { body: d.image, contentType: "image/png" });
   info.annotations.push({
     type: "visual",
-    description: `${pair.name}: ${(d.ratio * 100).toFixed(2)}% differ (mockup ${d.size.a.join("×")}, app ${d.size.b.join("×")})`,
+    description: `${pair.name}: ${(d.ratio * 100).toFixed(2)}% differ (mockup ${d.size.a.join("×")} from ${origins[0]}, app ${d.size.b.join("×")} from ${origins[1]})`,
   });
   return d.ratio;
 }
