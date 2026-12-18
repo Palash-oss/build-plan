@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Light mode only: tokens and fonts arrive in ticket 2. */
+:root,
+html,
+body {
+  color-scheme: light only;
+}
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #0a0b0e;
+}
