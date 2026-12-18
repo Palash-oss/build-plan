@@ -26,6 +26,9 @@
     "cardTitle": "Card",
     "cardBody": "A card with a hairline border and a 14 px radius.",
     "fieldLabel": "Name",
-    "fieldPlaceholder": "Your name"
+    "fieldPlaceholder": "Your name",
+    "motionTitle": "Revealed on scroll",
+    "currency": "₹",
+    "zero": "0"
   }
 }

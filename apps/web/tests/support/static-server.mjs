@@ -5,6 +5,8 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("../../../../mockup", import.meta.url)));
+// The app's own font files, so the mockup renders with exactly the same glyphs (see compare.ts).
+const FONTS = resolve(fileURLToPath(new URL("../../public/fonts", import.meta.url)));
 const PORT = Number(process.env.MOCKUP_PORT || 3200);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -14,12 +16,15 @@ const TYPES = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
-  let file = normalize(join(ROOT, path));
-  if (!file.startsWith(ROOT)) return res.writeHead(403).end();
+  const fonts = path.startsWith("/__fonts/");
+  const base = fonts ? FONTS : ROOT;
+  let file = normalize(join(base, fonts ? path.slice("/__fonts".length) : path));
+  if (!file.startsWith(base)) return res.writeHead(403).end();
   try {
     if ((await stat(file)).isDirectory()) file = join(file, "index.html");
     const body = await readFile(file);

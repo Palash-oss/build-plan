@@ -37,6 +37,11 @@ test("Unbounded for h1 and h2, Manrope for h3 and text, JetBrains Mono for numbe
   expect(await ff("h3")).toMatch(/Manrope/);
   expect(await ff("p.ink2")).toMatch(/Manrope/);
   expect(await ff("[data-testid=num]")).toMatch(/JetBrains/);
+  // The files themselves load (not a silent fallback), from our own server.
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")),
+  );
+  expect(new Set(loaded)).toEqual(new Set(["Unbounded", "Manrope", "JetBrains Mono"]));
 });
 
 test("buttons are pill-shaped and the primary is accent blue", async ({ page }) => {
@@ -44,7 +49,7 @@ test("buttons are pill-shaped and the primary is accent blue", async ({ page }) 
   const pri = page.locator("[data-testid=buttons] .btn.pri").first();
   await expect(pri).toHaveCSS("background-color", "rgb(31, 59, 232)");
   await expect(pri).toHaveCSS("border-radius", "999px");
-  await expect(page.locator(".card")).toHaveCSS("border-radius", "14px");
+  await expect(page.locator(".card").first()).toHaveCSS("border-radius", "14px");
 });
 
 test("segmented toggle selects one option", async ({ page }) => {
