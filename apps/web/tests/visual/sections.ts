@@ -9,4 +9,10 @@ export const mock = (hash = "") => `${MOCKUP}/${hash ? `#${hash}` : ""}`;
 export const PAIRS: Pair[] = [
   // Landing (the site nav sits over the hero, so it is part of this section)
   { name: "landing-hero", mockup: { url: mock(), selector: "#nowl" }, app: { url: "/", selector: "#nowl" } },
+  // Live 3D: the model itself is masked (WebGL is off in the visual projects).
+  {
+    name: "landing-live3d",
+    mockup: { url: mock(), selector: "#live3d" },
+    app: { url: "/", selector: "#live3d" },
+  },
 ];

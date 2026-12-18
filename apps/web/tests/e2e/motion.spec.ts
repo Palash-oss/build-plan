@@ -15,9 +15,19 @@ test.describe("with motion", () => {
 
   test("buttons ripple on press", async ({ page }) => {
     await page.goto("/styleguide");
+    // Record ripples as they're added: under load one can come and go before a poll sees it.
+    await page.evaluate(() => {
+      const w = window as unknown as { ripples: number };
+      w.ripples = 0;
+      new MutationObserver((ms) =>
+        ms.forEach((m) =>
+          m.addedNodes.forEach((n) => (n as Element).classList?.contains("rip") && w.ripples++),
+        ),
+      ).observe(document.body, { subtree: true, childList: true });
+    });
     const b = page.locator("[data-testid=buttons] .btn").first();
     await b.dispatchEvent("pointerdown", { clientX: 40, clientY: 300, bubbles: true });
-    await expect(b.locator(".rip")).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { ripples: number }).ripples)).toBe(1);
     await expect(b.locator(".rip")).toHaveCount(0, { timeout: 2000 });
   });
 
