@@ -1,4 +1,6 @@
 import type { Page, TestInfo } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
@@ -11,10 +13,28 @@ export const ALWAYS_MASK = ["canvas", ".p3d", ".tour"];
 export type Side = { url: string; selector: string };
 export type Pair = { name: string; mockup: Side; app: Side; mask?: string[] };
 
+/** The app's @font-face rules, pointed at the mockup server's copy of the same files. */
+const FONT_CSS = readFileSync(join(process.cwd(), "styles/fonts.css"), "utf8").replaceAll(
+  'url("/fonts/',
+  `url("${MOCKUP}/__fonts/`,
+);
+
+/**
+ * Take the network out of the comparison: the mockup's Google Fonts request gets the app's own font
+ * files, and its three.js CDN import is blocked (WebGL is off and 3D areas are masked anyway).
+ */
+export async function offline(page: Page) {
+  await page.route(/fonts\.googleapis\.com/, (r) =>
+    r.fulfill({ status: 200, contentType: "text/css", body: FONT_CSS }),
+  );
+  await page.route(/fonts\.gstatic\.com/, (r) => r.abort());
+  await page.route(/cdn\.jsdelivr\.net/, (r) => r.abort());
+}
+
 /** Wait until fonts and the images inside `scope` have loaded (capped, so lazy images can't hang). */
 export async function settle(page: Page, scope = "body") {
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => null);
   await page.evaluate(
     (sel) =>
       Promise.race([
@@ -30,6 +50,7 @@ export async function settle(page: Page, scope = "body") {
 }
 
 async function shoot(page: Page, side: Side, mask: string[]) {
+  await offline(page);
   await page.goto(side.url);
   const el = page.locator(side.selector).first();
   await el.scrollIntoViewIfNeeded();

@@ -28,9 +28,9 @@ body {
   --cob-ink: #0a0b0e;
   --cob-hi: #c9d2ff;
   --cob-t: #1f3be8;
-  --f: var(--font-manrope), "Manrope", system-ui, sans-serif;
-  --hf: var(--font-unbounded), "Unbounded", var(--font-manrope), system-ui, sans-serif;
-  --m: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --f: "Manrope", system-ui, sans-serif;
+  --hf: "Unbounded", "Manrope", system-ui, sans-serif;
+  --m: "JetBrains Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
