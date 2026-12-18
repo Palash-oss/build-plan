@@ -6,7 +6,7 @@ test("home page loads with the app name and no console errors", async ({ page })
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(page).toHaveTitle("Live home");
-  await expect(page.getByTestId("placeholder")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("See your flat before it exists");
   expect(errors).toEqual([]);
 });
 
