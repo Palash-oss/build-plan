@@ -12,6 +12,10 @@ const phone = {
   isMobile: true,
 };
 const noGL = { launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] } };
+// WebGL in headless Chrome on machines without a GPU (CI) needs the software fallback switched on.
+const softGL = { launchOptions: { args: ["--enable-unsafe-swiftshader"] } };
+/** Tests that render live WebGL. */
+const WEBGL = "e2e/live3d.spec.ts";
 
 export default defineConfig({
   testDir: "tests",
@@ -21,8 +25,23 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", testMatch: "e2e/**/*.spec.ts", use: desktop },
-    { name: "phone", testMatch: "e2e/**/*.spec.ts", use: phone },
+    { name: "desktop", testMatch: "e2e/**/*.spec.ts", testIgnore: WEBGL, use: desktop },
+    { name: "phone", testMatch: "e2e/**/*.spec.ts", testIgnore: WEBGL, use: phone },
+    // Live WebGL renders in software in headless Chrome, so these run last, with the CPU to themselves.
+    {
+      name: "desktop-3d",
+      testMatch: WEBGL,
+      dependencies: ["desktop", "phone", "visual-desktop", "visual-phone"],
+      timeout: 90_000,
+      use: { ...desktop, ...softGL },
+    },
+    {
+      name: "phone-3d",
+      testMatch: WEBGL,
+      dependencies: ["desktop", "phone", "visual-desktop", "visual-phone"],
+      timeout: 90_000,
+      use: { ...phone, ...softGL },
+    },
     // Screenshot comparison with the mockup. WebGL is off: the 3D areas are masked anyway, and
     // rendering them in software in every worker starves the CPU.
     {

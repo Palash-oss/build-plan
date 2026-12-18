@@ -49,6 +49,38 @@
       "lede": "A photoreal model of every room, a weekly look at the real site, and every decision priced before it gets expensive.",
       "demo": "Open the demo",
       "developers": "For developers"
+    },
+    "live": {
+      "label": "Live 3D from any plan",
+      "eyebrow": "Live 3D, from any floor plan",
+      "before": "Draw any ",
+      "after": " and walk through it.",
+      "word": {
+        "flat": "flat",
+        "house": "bungalow",
+        "shop": "shop",
+        "office": "office",
+        "clinic": "clinic"
+      },
+      "lede": "Draw the plan or upload the architect’s drawing. {app} turns it into a furnished 3D model you can walk through, then follows the real build every week.",
+      "draw": "Draw your plan",
+      "demo": "Open the demo",
+      "zero": "0",
+      "weeksUnit": " wk",
+      "currency": "₹",
+      "statTypes": "building types, one workflow",
+      "statWeeks": "sample build, followed weekly",
+      "statSaved": "saved in the sample by deciding before plaster",
+      "loading": "Loading 3D…",
+      "noWebGL": "3D needs WebGL, which is off in this browser.",
+      "chipsLabel": "Building type in the 3D preview",
+      "chip": {
+        "flat": "Flat",
+        "house": "Bungalow",
+        "shop": "Shop",
+        "office": "Office",
+        "clinic": "Clinic"
+      }
     }
   },
   "placeholder": {
@@ -56,6 +88,21 @@
     "signInTitle": "Sign in",
     "signInBody": "Sign-in with a phone OTP arrives in Phase 8. Until then, open the demo from the home page.",
     "demoTitle": "Demo",
-    "demoBody": "The demo app is being built. Its screens arrive with the app shell."
+    "demoBody": "The demo app is being built. Its screens arrive with the app shell.",
+    "newProjTitle": "New project",
+    "newProjBody": "Drawing a plan and walking through it arrives with the plan editor in Phase 4c."
+  },
+  "plan3d": {
+    "canvas": "3D model of the plan. In walk mode use W A S D or the arrow keys to walk and drag to look around.",
+    "mode": "3D mode",
+    "lookAround": "Look around",
+    "walkInside": "Walk inside",
+    "fullscreen": "Full screen",
+    "timeOfDay": "Time of day",
+    "hintOrbit": "Drag to turn, scroll or pinch to zoom. Double-click a room to walk into it.",
+    "hintWalkKeys": "Walk with W A S D or the arrow keys, drag to look, tap the floor to go there.",
+    "hintWalkTouch": "Use the arrows to walk, drag to look, tap the floor to go there.",
+    "outside": "Outside",
+    "area": "{m2} m²"
   }
 }

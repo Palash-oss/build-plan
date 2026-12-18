@@ -916,3 +916,8 @@
 #anyl {
   background: #ffffff !important;
 }
+
+/* Fix: the room tooltip's display:grid overrode [hidden], leaving an empty pill in the corner. */
+.p3tip[hidden] {
+  display: none;
+}

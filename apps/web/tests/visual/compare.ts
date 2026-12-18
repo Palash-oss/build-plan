@@ -1,5 +1,5 @@
 import type { Page, TestInfo } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
@@ -49,20 +49,41 @@ export async function settle(page: Page, scope = "body") {
   );
 }
 
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** Fill rectangles with solid magenta, so masked areas compare equal. */
+function paint(img: PNG, rects: Rect[]) {
+  for (const r of rects)
+    for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(img.height, Math.ceil(r.y + r.h)); y++)
+      for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(img.width, Math.ceil(r.x + r.w)); x++) {
+        const i = (y * img.width + x) * 4;
+        img.data[i] = 255;
+        img.data[i + 1] = 0;
+        img.data[i + 2] = 255;
+        img.data[i + 3] = 255;
+      }
+  return img;
+}
+
 async function shoot(page: Page, side: Side, mask: string[]) {
   await offline(page);
   await page.goto(side.url);
   const el = page.locator(side.selector).first();
   await el.scrollIntoViewIfNeeded();
   await settle(page, side.selector);
-  return PNG.sync.read(
-    await el.screenshot({
-      animations: "disabled",
-      caret: "hide",
-      mask: mask.map((m) => page.locator(m)),
-      maskColor: "#FF00FF",
-    }),
-  );
+  const png = PNG.sync.read(await el.screenshot({ animations: "disabled", caret: "hide" }));
+  // Mask rectangles relative to the section, in CSS pixels × device pixel ratio. (Playwright's own
+  // mask option misplaces boxes when the section is taller than the viewport.)
+  const rects = await el.evaluate((root, sels) => {
+    const o = root.getBoundingClientRect();
+    const k = devicePixelRatio;
+    return sels
+      .flatMap((s) => [...root.querySelectorAll(s)])
+      .map((m) => m.getBoundingClientRect())
+      .filter((r) => r.width && r.height)
+      .map((r) => ({ x: (r.left - o.left) * k, y: (r.top - o.top) * k, w: r.width * k, h: r.height * k }));
+  }, mask);
+  return paint(png, rects);
 }
 
 /** Copy into a canvas of the given size; uncovered pixels are transparent and count as different. */
@@ -103,9 +124,16 @@ export async function compareSection(
   if (pair.mockup.url !== pair.app.url && origins[0] !== MOCKUP)
     throw new Error(`Mockup shot came from ${origins[0]}, not ${MOCKUP}`);
   const d = diff(a, b);
-  await info.attach(`${pair.name}-mockup.png`, { body: PNG.sync.write(a), contentType: "image/png" });
-  await info.attach(`${pair.name}-app.png`, { body: PNG.sync.write(b), contentType: "image/png" });
-  await info.attach(`${pair.name}-diff.png`, { body: d.image, contentType: "image/png" });
+  // Saved next to the test's output so a failure can be inspected without the HTML report.
+  for (const [kind, body] of [
+    ["mockup", PNG.sync.write(a)],
+    ["app", PNG.sync.write(b)],
+    ["diff", d.image],
+  ] as const) {
+    const path = info.outputPath(`${pair.name}-${kind}.png`);
+    writeFileSync(path, body);
+    await info.attach(`${pair.name}-${kind}.png`, { path, contentType: "image/png" });
+  }
   info.annotations.push({
     type: "visual",
     description: `${pair.name}: ${(d.ratio * 100).toFixed(2)}% differ (mockup ${d.size.a.join("×")} from ${origins[0]}, app ${d.size.b.join("×")} from ${origins[1]})`,
