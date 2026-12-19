@@ -28,3 +28,20 @@ export const YEAR = 2026;
 
 /** "30 Jun 2027". */
 export const fullDate = (t: number) => `${dayMonth(t)} ${new Date(t).getUTCFullYear()}`;
+
+/** "Today" as a time on the sample calendar. */
+export const TODAY_T = weekStart(WEEK) + 2 * 86_400_000;
+
+/**
+ * The date in a lock text such as "Before plaster, 11 Jan" or "Monday, 21 Dec", on the sample
+ * calendar (Sept to Dec are 2026, Jan to Aug 2027). Null when there's no day and month in it.
+ */
+export function lockDate(text: string): number | null {
+  const m = /\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/i.exec(text);
+  if (!m) return null;
+  const mon = MONTHS.findIndex((x) => x.slice(0, 3).toLowerCase() === m[2]!.slice(0, 3).toLowerCase());
+  const day = +m[1]!;
+  const year = mon >= 8 ? YEAR : YEAR + 1;
+  const t = Date.UTC(year, mon, day);
+  return new Date(t).getUTCDate() === day ? t : null;
+}

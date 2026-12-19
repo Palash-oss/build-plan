@@ -55,7 +55,20 @@ export const PAIRS: Pair[] = [
   },
   // App screens: the page area (the sidebar is compared above).
   ...(
-    ["overview", "studio", "tour", "decisions", "payments", "loan", "schedule", "specs", "records"] as const
+    [
+      "overview",
+      "studio",
+      "tour",
+      "decisions",
+      "payments",
+      "loan",
+      "schedule",
+      "specs",
+      "records",
+      "site-week",
+      "site-req",
+      "site-pay",
+    ] as const
   ).map((v) => ({
     name: `app-${v}`,
     mockup: { url: mock(v), selector: "#view" },

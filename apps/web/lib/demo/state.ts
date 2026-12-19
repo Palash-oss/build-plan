@@ -7,7 +7,7 @@ import * as seed from "./seed";
 import { lakh } from "@/lib/money";
 import { roomName, type FlatRoomKey } from "@/lib/plans/flat";
 import { checks, pick, VERSIONS, type CatKey, type Cfg, type Version } from "@/lib/studio/catalogue";
-import { TODAY, wk, YEAR } from "./timeline";
+import { dayMonth, lockDate, TODAY, TODAY_T, WEEK, wk, YEAR } from "./timeline";
 
 export type DemoState = {
   decisions: seed.Decision[];
@@ -61,6 +61,10 @@ export type Action =
   | { type: "studioSend"; role: Role; note: string; time: string }
   /** Agree the latest version from the other side; its site work becomes decisions. */
   | { type: "studioAccept"; role: Role; time: string }
+  /** Site engineer posts this week's update (This week). */
+  | { type: "post"; stage: string; pct: number; text: string; photos: number; time: string }
+  /** Site engineer raises a decision for the owner (Raise a decision). Checked with raiseProblems. */
+  | { type: "raise"; d: RaiseInput; id: string; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -238,6 +242,46 @@ export function reduce(s: DemoState, a: Action): DemoState {
         ? next
         : notify(next, last.role, `${by} accepted version ${last.n}.`, "studio", a.time);
     }
+    case "post": {
+      const u: seed.Update = {
+        sample: true,
+        w: WEEK,
+        t: a.text.trim() || "Work continued on site.",
+        st: a.stage,
+        pct: Math.max(0, Math.min(100, Math.round(a.pct))),
+        ph: a.photos,
+      };
+      const photos = a.photos ? `${a.photos} photo${a.photos > 1 ? "s" : ""}` : "no photos";
+      return notify(
+        { ...s, updates: [u, ...s.updates] },
+        "owner",
+        `Week ${WEEK} site update: ${u.st}, ${u.pct}% with ${photos}.`,
+        "overview",
+        a.time,
+      );
+    }
+    case "raise": {
+      if (raiseProblems(a.d).length) return s;
+      const d: seed.Decision = {
+        sample: true,
+        id: a.id,
+        from: seed.PEOPLE.engineer,
+        room: a.d.room,
+        title: a.d.title.trim(),
+        why: a.d.why.trim() || undefined,
+        now: a.d.now,
+        later: a.d.later,
+        by: a.d.by.trim(),
+        st: "open",
+      };
+      return notify(
+        { ...s, decisions: [d, ...s.decisions] },
+        "owner",
+        `Decision raised: ${d.title}. Decide by ${dayMonth(lockDate(d.by)!)}.`,
+        "decisions",
+        a.time,
+      );
+    }
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;
@@ -356,3 +400,27 @@ export const siteWorkFrom = (s: DemoState, v: Version) =>
   checks(v.cfg)
     .map(([t, now, later]) => [t.replace(/\.$/, ""), now, later] as const)
     .filter(([t]) => !s.decisions.some((d) => d.title === t));
+
+/* ---------- site engineer ---------- */
+
+export type RaiseInput = {
+  title: string;
+  why: string;
+  /** Paise; NaN when the field is empty or not a number. */
+  now: number;
+  later: number;
+  by: string;
+  room: FlatRoomKey;
+};
+export type RaiseProblem = "title" | "now" | "later" | "by" | "past";
+/** What's wrong with a decision before it can go to the owner: both costs, and a lock date still ahead. */
+export function raiseProblems(d: RaiseInput): RaiseProblem[] {
+  const out: RaiseProblem[] = [];
+  if (!d.title.trim()) out.push("title");
+  if (!Number.isFinite(d.now) || d.now < 0) out.push("now");
+  if (!Number.isFinite(d.later) || d.later < 0) out.push("later");
+  const t = lockDate(d.by);
+  if (t === null) out.push("by");
+  else if (t <= TODAY_T) out.push("past");
+  return out;
+}
