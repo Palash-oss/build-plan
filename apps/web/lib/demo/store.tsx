@@ -23,7 +23,7 @@ type Demo = {
 
 const Ctx = createContext<Demo | null>(null);
 
-const clock = () =>
+export const clock = () =>
   new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 export function DemoProvider({ children }: { children: ReactNode }) {

@@ -21,3 +21,7 @@ export const weekStart = (w: number) => START + (w - 1) * 7 * 86_400_000;
 
 /** "4 Jan": the mockup's wk(w). */
 export const wk = (w: number) => dayMonth(weekStart(w));
+
+/** "Today" in the sample: Wednesday of week 14 (the latest site update is stamped 16 Dec). */
+export const TODAY = dayMonth(weekStart(WEEK) + 2 * 86_400_000);
+export const YEAR = 2026;

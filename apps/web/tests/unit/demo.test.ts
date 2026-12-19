@@ -8,6 +8,7 @@ import {
   openDecisions,
   openDemands,
   paidAmount,
+  canDecide,
   reduce,
   saving,
   unread,
@@ -136,5 +137,84 @@ describe("demo state: actions", () => {
   it("reset goes back to the seed", () => {
     const s = reduce(reduce(initialState(), { type: "readAll", role: "owner" }), { type: "reset" });
     expect(unread(s, "owner")).toBe(2);
+  });
+});
+
+describe("demo state: decisions", () => {
+  it("approving signs a record, notifies the builder and drops the open count", () => {
+    const s = reduce(initialState(), { type: "decide", id: "d2", ok: true, time: "11:05" });
+    const d = s.decisions.find((x) => x.id === "d2")!;
+    expect(d).toMatchObject({ st: "yes", at: "Approved by you, 16 Dec" });
+    expect(openDecisions(s)).toHaveLength(3);
+    expect(inr(saving(s))).toBe("₹41,700");
+    expect(s.records.at(-1)).toMatchObject({
+      what: "Approved: Add two power points on the TV wall",
+      amount: rs(2400),
+      by: "S. Kale",
+      method: "OTP to +91 98200 •••45",
+      at: "16 Dec 2026, 11:05",
+      sample: true,
+    });
+    expect(notificationsFor(s, "builder")[0].t).toBe(
+      "S. Kale approved “Add two power points on the TV wall”. Signed with OTP.",
+    );
+  });
+
+  it("declining records it as declined, with the cost now", () => {
+    const s = reduce(initialState(), { type: "decide", id: "d3", ok: false, time: "09:00" });
+    expect(s.decisions.find((x) => x.id === "d3")!.st).toBe("no");
+    expect(s.records.at(-1)).toMatchObject({
+      what: "Declined: Anti-skid tiles in both bathrooms",
+      amount: rs(18500),
+    });
+  });
+
+  it("a decided item can't be decided again", () => {
+    const s1 = reduce(initialState(), { type: "decide", id: "d1", ok: true, time: "09:00" });
+    const s2 = reduce(s1, { type: "decide", id: "d1", ok: false, time: "09:01" });
+    expect(s2).toBe(s1);
+  });
+
+  it("releasing a payment demand marks its stage paid and opens the next stage", () => {
+    const demand = {
+      sample: true as const,
+      id: "p1",
+      kind: "pay" as const,
+      from: "Orbit Developers",
+      title: "Plaster instalment, 5%",
+      now: 0,
+      later: 0,
+      amt: seed.PAYMENTS[5].amt,
+      proof: "2 site photos",
+      stage: "Plaster",
+      by: "Due in 14 days",
+      st: "open" as const,
+    };
+    const s0 = { ...initialState(), decisions: [demand, ...initialState().decisions] };
+    expect(navCount(s0, "owner", "decisions")).toBe(5);
+    const s = reduce(s0, { type: "decide", id: "p1", ok: true, time: "12:00" });
+    expect(s.payments.find((p) => p.n === "Plaster")).toMatchObject({ s: "paid", d: "16 Dec" });
+    expect(s.payments.find((p) => p.n === "Flooring")!.s).toBe("next");
+    expect(inr(paidAmount(s))).toBe("₹88,80,000");
+    expect(s.records.at(-1)!.what).toBe("Released: Plaster instalment, 5%");
+    expect(notificationsFor(s, "builder")[0].t).toContain("released");
+  });
+
+  it("asking a question keeps it on the decision and tells the builder", () => {
+    const s = reduce(initialState(), { type: "ask", id: "d1", q: "  Does the duct fit?  ", time: "10:00" });
+    expect(s.decisions.find((x) => x.id === "d1")!.q).toBe("Does the duct fit?");
+    expect(notificationsFor(s, "builder")[0].t).toBe(
+      "S. Kale asked a question on “Move the hob 30 cm to the left”.",
+    );
+    expect(
+      reduce(initialState(), { type: "ask", id: "d1", q: "  ", time: "10:00" }).decisions[0].q,
+    ).toBeUndefined();
+  });
+
+  it("only the owner can decide, and only open items", () => {
+    const [open, done] = [seed.DECISIONS[0], seed.DECISIONS[4]];
+    expect(canDecide("owner", open)).toBe(true);
+    expect(canDecide("builder", open)).toBe(false);
+    expect(canDecide("owner", done)).toBe(false);
   });
 });
