@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Shell } from "@/components/app/Shell";
+import { ToastProvider } from "@/components/ui/Toast";
+import { DemoProvider } from "@/lib/demo/store";
 import { demoMode } from "@/config/app";
 import { parseRole, ROLE_COOKIE } from "@/lib/nav";
 
@@ -8,8 +10,12 @@ import { parseRole, ROLE_COOKIE } from "@/lib/nav";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const role = parseRole((await cookies()).get(ROLE_COOKIE)?.value);
   return (
-    <Shell initialRole={role} demo={demoMode()}>
-      {children}
-    </Shell>
+    <DemoProvider>
+      <ToastProvider>
+        <Shell initialRole={role} demo={demoMode()}>
+          {children}
+        </Shell>
+      </ToastProvider>
+    </DemoProvider>
   );
 }
