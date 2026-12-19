@@ -88,6 +88,9 @@ async function shoot(page: Page, side: Side, mask: string[]) {
   const el = page.locator(side.selector).first();
   await el.scrollIntoViewIfNeeded();
   await settle(page, side.selector);
+  // The app's sticky bar (the phone top bar) would be captured over whatever section is scrolled under
+  // it; unstick it in both shots so a section is compared on its own.
+  await page.addStyleTag({ content: ".side{position:static!important}" });
   if (side.strip?.length)
     await page.evaluate(
       (sels) => sels.forEach((s) => document.querySelectorAll(s).forEach((n) => n.remove())),

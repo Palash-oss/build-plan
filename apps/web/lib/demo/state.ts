@@ -4,6 +4,7 @@
  */
 import type { Role, View } from "@/lib/nav";
 import * as seed from "./seed";
+import { TODAY, YEAR } from "./timeline";
 
 export type DemoState = {
   decisions: seed.Decision[];
@@ -34,16 +35,79 @@ export type Action =
   | { type: "read"; index: number }
   | { type: "readAll"; role: Role }
   | { type: "channel"; role: Role; ch: "wa" | "mail"; on: boolean }
+  /** Owner signs an approval, decline or payment release (after the code check in the sign step). */
+  | { type: "decide"; id: string; ok: boolean; time: string }
+  /** Owner asks a question on an open decision. */
+  | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
+
+function notify(s: DemoState, to: Role, t: string, link: View, time: string): DemoState {
+  const n: seed.Notification = { sample: true, to, t, at: "Just now", link, un: true };
+  const wa = s.channels[to].wa
+    ? [{ sample: true as const, to, t, at: time, link, fresh: true }, ...s.whatsapp]
+    : s.whatsapp;
+  return { ...s, notifications: [n, ...s.notifications], whatsapp: wa };
+}
+
+/** The mockup's decide(): the decision, its payment stage, the signed record and the builder's alert. */
+function decide(s: DemoState, id: string, ok: boolean, time: string): DemoState {
+  const x = s.decisions.find((d) => d.id === id);
+  if (!x || x.st !== "open") return s;
+  const pay = x.kind === "pay";
+  const decisions = s.decisions.map((d) =>
+    d.id === id
+      ? {
+          ...d,
+          st: ok ? ("yes" as const) : ("no" as const),
+          at: `${ok ? "Approved" : "Declined"} by you, ${TODAY}`,
+        }
+      : d,
+  );
+  let payments = s.payments;
+  if (pay) {
+    const i = payments.findIndex((p) => p.n === x.stage);
+    payments = payments.map((p, j) => {
+      if (j === i) return ok ? { ...p, s: "paid" as const, d: TODAY } : { ...p, s: "next" as const };
+      if (ok && j === i + 1 && !p.s) return { ...p, s: "next" as const };
+      return p;
+    });
+  }
+  const verb = ok ? (pay ? "Released" : "Approved") : "Declined";
+  const record: seed.SignedRecord = {
+    sample: true,
+    what: `${verb}: ${x.title}`,
+    amount: pay ? (x.amt ?? 0) : x.now,
+    by: seed.PEOPLE.owner,
+    method: `OTP to ${seed.DEMO_PHONE}`,
+    at: `${TODAY} ${YEAR}, ${time}`,
+  };
+  const said = ok ? (pay ? "released" : "approved") : "declined";
+  return notify(
+    { ...s, decisions, payments, records: [...s.records, record] },
+    "builder",
+    `${seed.PEOPLE.owner} ${said} “${x.title}”. Signed with OTP.`,
+    "records",
+    time,
+  );
+}
 
 export function reduce(s: DemoState, a: Action): DemoState {
   switch (a.type) {
-    case "notify": {
-      const n: seed.Notification = { sample: true, to: a.to, t: a.t, at: "Just now", link: a.link, un: true };
-      const wa = s.channels[a.to].wa
-        ? [{ sample: true as const, to: a.to, t: a.t, at: a.time, link: a.link, fresh: true }, ...s.whatsapp]
-        : s.whatsapp;
-      return { ...s, notifications: [n, ...s.notifications], whatsapp: wa };
+    case "notify":
+      return notify(s, a.to, a.t, a.link, a.time);
+    case "decide":
+      return decide(s, a.id, a.ok, a.time);
+    case "ask": {
+      const x = s.decisions.find((d) => d.id === a.id);
+      if (!x || !a.q.trim()) return s;
+      const next = { ...s, decisions: s.decisions.map((d) => (d.id === a.id ? { ...d, q: a.q.trim() } : d)) };
+      return notify(
+        next,
+        "builder",
+        `${seed.PEOPLE.owner} asked a question on “${x.title}”.`,
+        "site-week",
+        a.time,
+      );
     }
     case "read":
       return {
@@ -89,3 +153,6 @@ export function navCount(s: DemoState, role: Role, view: View): number {
       return 0;
   }
 }
+
+/** Who may approve, decline or release: only the owner, and only while it's open. */
+export const canDecide = (role: Role, d: seed.Decision) => role === "owner" && d.st === "open";

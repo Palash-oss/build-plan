@@ -330,6 +330,10 @@ main {
     order: 1;
     flex: 1 1 100%;
   }
+  /* Whole-pixel menu row (normal line height gave 35.69 px), so the page below starts on a pixel. */
+  .side nav a {
+    line-height: 22px;
+  }
   .side .homebtn {
     margin-inline-start: auto;
   }

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Bell } from "@/components/app/Bell";
+import { RoleContext } from "@/components/app/role";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { enterView, slideNav, type NavBox } from "@/lib/motion/dom";
 import { homeOf, isView, menuHas, NAV, ROLE_COOKIE, ROLES, roleFor, type Role } from "@/lib/nav";
@@ -118,7 +119,7 @@ export function Shell({
         )}
       </aside>
       <main id="view" ref={main}>
-        {children}
+        <RoleContext.Provider value={role}>{children}</RoleContext.Provider>
       </main>
     </div>
   );
