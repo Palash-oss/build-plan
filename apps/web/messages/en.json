@@ -26,7 +26,14 @@
     "fieldPlaceholder": "Your name",
     "motionTitle": "Revealed on scroll",
     "currency": "₹",
-    "zero": "0"
+    "zero": "0",
+    "modalOpen": "Open dialog",
+    "modalTitle": "Example dialog",
+    "modalField": "Your name",
+    "modalOk": "Done",
+    "toastShow": "Show toast",
+    "toastDone": "Saved.",
+    "toastUndone": "Undone"
   },
   "landing": {
     "nav": {
@@ -232,5 +239,9 @@
     "projSize": "{bhk} BHK, {area} m² carpet",
     "soon": "This screen arrives in Phase 2, built on sample data.",
     "sample": "Sample project, people and amounts. Renders are of a sample 3-bedroom flat."
+  },
+  "ui": {
+    "undo": "Undo",
+    "close": "Close"
   }
 }

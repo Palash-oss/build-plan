@@ -8,6 +8,8 @@ import { Wordmark } from "@/components/landing/Wordmark";
 import { enterView, slideNav, type NavBox } from "@/lib/motion/dom";
 import { homeOf, isView, menuHas, NAV, ROLE_COOKIE, ROLES, roleFor, type Role } from "@/lib/nav";
 import { SAMPLE } from "@/lib/sample";
+import { useDemo } from "@/lib/demo/store";
+import { navCount } from "@/lib/demo/state";
 
 /**
  * The app frame: sidebar (a top bar on phones) and the page. The role is the demo's "Viewing as"
@@ -27,6 +29,8 @@ export function Shell({
   const seg = usePathname().split("/")[1];
   const view = isView(seg) ? seg : undefined;
   const [role, setRole] = useState<Role>(() => roleFor(initialRole, view));
+  const { state } = useDemo();
+  const count = (v: Parameters<typeof navCount>[2]) => navCount(state, role, v);
 
   // Opening a page from the other role's menu switches role.
   useEffect(() => setRole((r) => roleFor(r, view)), [view]);
@@ -79,6 +83,7 @@ export function Shell({
                 aria-current={e.view === view ? "page" : undefined}
               >
                 <span>{t(`nav.views.${e.view}`)}</span>
+                {count(e.view) > 0 && <span className="n">{count(e.view)}</span>}
               </Link>
             ),
           )}

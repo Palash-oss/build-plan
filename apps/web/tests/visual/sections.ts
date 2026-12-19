@@ -1,6 +1,6 @@
 import { MOCKUP, type Pair } from "./compare";
 
-const SHELL_PREVIEWS = [".side .foot label.f:has(#langSel)", ".side nav .n", ".bell .c"];
+const SHELL_PREVIEWS = [".side .foot label.f:has(#langSel)"];
 
 export const mock = (hash = "") => `${MOCKUP}/${hash ? `#${hash}` : ""}`;
 
@@ -34,7 +34,7 @@ export const PAIRS: Pair[] = [
     app: { url: "/", selector },
   })),
   // App shell. Removed from the mockup first: its language picker (a Phase 8 preview; English only
-  // until then) and its count badges on the menu and bell (they count seed data that Phase 2 adds).
+  // until then).
   {
     name: "app-sidebar",
     only: "visual-desktop",

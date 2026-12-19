@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Button, Card, Field, Tag } from "@/components/ui";
+import { OverlayDemo } from "./OverlayDemo";
 import { SegDemo } from "./SegDemo";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -43,6 +44,15 @@ export default async function Styleguide() {
         <p className="ink2">{t("cardBody")}</p>
       </Card>
       <Field label={t("fieldLabel")} placeholder={t("fieldPlaceholder")} />
+      <OverlayDemo
+        open={t("modalOpen")}
+        title={t("modalTitle")}
+        field={t("modalField")}
+        ok={t("modalOk")}
+        toast={t("toastShow")}
+        done={t("toastDone")}
+        undone={t("toastUndone")}
+      />
       <div style={{ height: "120vh" }} aria-hidden="true" />
       <section className="card" data-rv data-testid="reveal">
         <div className="bd">
