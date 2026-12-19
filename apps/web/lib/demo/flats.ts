@@ -64,3 +64,34 @@ export const floorFlats = (tower: Tower, floor: number) =>
 export const towerFlats = (tower: Tower) =>
   Array.from({ length: TOWERS[tower] }, (_, f) => floorFlats(tower, f + 1)).flat();
 export const allFlats = () => (Object.keys(TOWERS) as Tower[]).flatMap(towerFlats);
+
+/* ---------- All flats (developer) ---------- */
+
+/** What the developer sees for every flat; the demo flat's counts come from the live demo state. */
+export function portfolio(live: { decisions: number; snags: number }): Flat[] {
+  return allFlats().map((f) => (f.id === OWN_FLAT ? { ...f, dec: live.decisions, sn: live.snags } : f));
+}
+
+export function kpis(flats: Flat[]) {
+  const sold = flats.filter((f) => f.sold);
+  return {
+    flats: flats.length,
+    sold: sold.length,
+    decisions: sold.reduce((t, f) => t + f.dec, 0),
+    decisionFlats: sold.filter((f) => f.dec).length,
+    overdue: sold.filter((f) => f.pay).length,
+    snags: sold.reduce((t, f) => t + f.sn, 0),
+  };
+}
+
+export type Highlight = "sold" | "dec" | "pay" | "sn";
+export const lit = (f: Flat, h: Highlight) =>
+  h === "dec" ? f.dec > 0 : h === "pay" ? f.pay > 0 : h === "sn" ? f.sn > 0 : f.sold;
+
+export type NoticeTo = "tower" | "dec" | "pay" | "all";
+/** The sold flats a notice goes to. */
+export const recipients = (flats: Flat[], to: NoticeTo, tower: Tower) =>
+  flats.filter(
+    (f) =>
+      f.sold && (to === "all" || (to === "tower" ? f.tower === tower : to === "dec" ? f.dec > 0 : f.pay > 0)),
+  );
