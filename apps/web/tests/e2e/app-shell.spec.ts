@@ -35,7 +35,11 @@ const BUILDER = [
 ];
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "App" });
-const menu = (page: Page) => nav(page).getByRole("link");
+/** A menu link by its label; its accessible name may end with a count badge ("Decisions 4"). */
+const item = (page: Page, label: string) =>
+  page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`^${label}( \\d+)?$`) });
+/** Menu labels, without their count badges. */
+const menu = (page: Page) => nav(page).locator("a > span:first-child");
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -107,32 +111,92 @@ for (const [who, items] of [
     const errors = watchErrors(page);
     await page.goto(who === "owner" ? "/overview" : "/portfolio");
     for (const label of items) {
-      await nav(page).getByRole("link", { name: label, exact: true }).click();
+      await item(page, label).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(label);
-      await expect(nav(page).getByRole("link", { name: label, exact: true })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
+      await expect(item(page, label)).toHaveAttribute("aria-current", "page");
       await expect(menu(page)).toHaveText(items);
     }
     expect(errors).toEqual([]);
   });
 }
 
-test("bell opens an empty notifications panel and closes on a click outside", async ({ page }) => {
+const bellBtn = (page: Page) => page.getByRole("button", { name: /^Notifications, \d+ unread$/ });
+const panel = (page: Page) => page.getByRole("dialog", { name: "Notifications" });
+
+test("bell lists the owner's notifications with the unread count, and closes on a click outside", async ({
+  page,
+}) => {
   await page.goto("/overview");
-  const bell = page.getByRole("button", { name: "Notifications, 0 unread" });
-  await bell.click();
-  const panel = page.getByRole("dialog", { name: "Notifications" });
-  await expect(panel).toContainText("Nothing yet.");
-  await expect(panel).toContainText("Demo: nothing is actually sent.");
-  await expect(panel.getByRole("checkbox", { name: "WhatsApp" })).toBeChecked();
-  await expect(panel.getByRole("checkbox", { name: "Email" })).not.toBeChecked();
-  await expect(bell).toHaveAttribute("aria-expanded", "true");
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 2 unread");
+  await expect(page.locator("#bell .c")).toHaveText("2");
+  await bellBtn(page).click();
+  await expect(panel(page).locator("a.it")).toHaveCount(3);
+  await expect(panel(page).locator("a.it.un")).toHaveCount(2);
+  await expect(panel(page).locator("a.it").first()).toContainText("Vikram proposed version 3");
+  await expect(panel(page)).toContainText("Demo: nothing is actually sent.");
+  await expect(panel(page).getByRole("checkbox", { name: "WhatsApp" })).toBeChecked();
+  await expect(panel(page).getByRole("checkbox", { name: "Email" })).not.toBeChecked();
+  await expect(bellBtn(page)).toHaveAttribute("aria-expanded", "true");
   // Click outside: near the bottom of the window, clear of the panel on both sizes.
   const vp = page.viewportSize()!;
   await page.mouse.click(vp.width / 2, vp.height - 20);
-  await expect(panel).toBeHidden();
+  await expect(panel(page)).toBeHidden();
+});
+
+test("opening a notification goes to its screen and marks it read; mark all read clears the count", async ({
+  page,
+}) => {
+  await page.goto("/overview");
+  await bellBtn(page).click();
+  await panel(page)
+    .getByRole("link", { name: /Decision raised: add two power points/ })
+    .click();
+  await expect(page).toHaveURL(/\/decisions$/);
+  await expect(panel(page)).toBeHidden();
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 1 unread");
+  await bellBtn(page).click();
+  await panel(page).getByRole("button", { name: "Mark all read" }).click();
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 0 unread");
+  await expect(page.locator("#bell .c")).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Mark all read" })).toBeDisabled();
+});
+
+test("the site engineer sees their own notifications and channel choices", async ({ page }) => {
+  await page.goto("/portfolio");
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 1 unread");
+  await bellBtn(page).click();
+  await expect(panel(page).locator("a.it")).toHaveCount(2);
+  await expect(panel(page).locator("a.it.un")).toContainText("S. Kale asked a question");
+  await expect(panel(page).getByRole("checkbox", { name: "Email" })).toBeChecked();
+});
+
+test("menu badges count seed data: owner decisions and snags, builder snags", async ({ page }) => {
+  await page.goto("/overview");
+  const badge = (label: string) =>
+    nav(page)
+      .getByRole("link", { name: new RegExp(`^${label}`) })
+      .locator(".n");
+  await expect(badge("Decisions")).toHaveText("4");
+  await expect(badge("Snag list")).toHaveText("1");
+  await expect(badge("Payments")).toHaveCount(0);
+  await page.getByLabel("Viewing as").selectOption("builder");
+  await expect(page).toHaveURL(/\/portfolio$/);
+  await expect(badge("Snag list")).toHaveText("2");
+});
+
+test("demo changes are kept in this tab: across pages and after a reload", async ({ page }) => {
+  await page.goto("/overview");
+  await bellBtn(page).click();
+  await panel(page).getByRole("checkbox", { name: "Email" }).check();
+  await panel(page).getByRole("button", { name: "Mark all read" }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  await item(page, "Payments").click();
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 0 unread");
+  await page.reload();
+  await expect(bellBtn(page)).toHaveAccessibleName("Notifications, 0 unread");
+  await bellBtn(page).click();
+  await expect(panel(page).getByRole("checkbox", { name: "Email" })).toBeChecked();
 });
 
 test("an unknown app page is a 404", async ({ page }) => {
@@ -162,9 +226,8 @@ test("the role switch stays on screen in a short window, and the bell panel isn'
   await nav(page).getByRole("link", { name: "New project" }).click();
   await expect(page).toHaveURL(/\/newproj$/);
   await page.getByRole("button", { name: /^Notifications/ }).click();
-  const panel = page.getByRole("dialog", { name: "Notifications" });
-  expect((await panel.boundingBox())!.width).toBeGreaterThan(300);
-  await expect(panel.getByRole("checkbox", { name: "Email" })).toBeInViewport();
+  expect((await panel(page).boundingBox())!.width).toBeGreaterThan(300);
+  await expect(panel(page).getByRole("checkbox", { name: "Email" })).toBeInViewport();
 });
 
 test("phone: the menu highlight sits on the current item only, which is scrolled into view", async ({

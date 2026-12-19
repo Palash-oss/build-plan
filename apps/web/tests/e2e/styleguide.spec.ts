@@ -59,3 +59,42 @@ test("segmented toggle selects one option", async ({ page }) => {
   await expect(b).toHaveAttribute("aria-pressed", "true");
   await expect(b).toHaveCSS("background-color", "rgb(31, 59, 232)");
 });
+
+test("modal: focus starts in the field, Tab stays inside, Escape closes and focus returns", async ({
+  page,
+}) => {
+  await page.goto("/styleguide");
+  const opener = page.getByRole("button", { name: "Open dialog" });
+  await opener.click();
+  const dlg = page.getByRole("dialog", { name: "Example dialog" });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByLabel("Your name")).toBeFocused();
+  // Field → Done → Close → back to the field.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(dlg.getByLabel("Your name")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dlg.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dlg).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("modal closes on a click outside it and on its close button", async ({ page }) => {
+  await page.goto("/styleguide");
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  await page.mouse.click(5, 5);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Open dialog" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("toast shows a message with Undo and is announced", async ({ page }) => {
+  await page.goto("/styleguide");
+  await page.getByRole("button", { name: "Show toast" }).click();
+  const toast = page.getByRole("status");
+  await expect(toast).toContainText("Saved.");
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("undone")).toBeVisible();
+  await expect(toast).toBeHidden();
+});
