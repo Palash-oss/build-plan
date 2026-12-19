@@ -9,8 +9,8 @@ const nav = (page: Page, name: RegExp) =>
   page.getByRole("navigation", { name: "App" }).getByRole("link", { name });
 
 /**
- * Start the tab with the plaster demand raised, made by the store's own reducer. The developer's
- * Demands form arrives in ticket #28; until then this is how a demand gets into the demo.
+ * Start the tab with the plaster demand raised, made by the store's own reducer. Raising it through
+ * the site engineer's Demands form is covered in site.spec.ts.
  */
 async function withDemand(page: Page) {
   const s = reduce(initialState(), { type: "demand", photos: 3, time: "10:00", id: "p1" });
