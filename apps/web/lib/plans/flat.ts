@@ -26,6 +26,20 @@ const room = (name: string, x0: number, y0: number, x1: number, y1: number): Fla
   y1,
 });
 
+export type Pano = {
+  pos: [number, number];
+  /** An on-site view of this room exists for the current week. */
+  today: boolean;
+  look: [number, number];
+  links: [FlatRoomKey, number, number][];
+};
+const pano = (pos: Pano["pos"], today: boolean, look: Pano["look"], links: Pano["links"]): Pano => ({
+  pos,
+  today,
+  look,
+  links,
+});
+
 export const SAMPLE_FLAT = {
   sample: true,
   /** Metres, x across, y down the plan. Same order as the mockup. */
@@ -45,6 +59,36 @@ export const SAMPLE_FLAT = {
   } satisfies Record<FlatRoomKey, FlatRoom>,
   /** Rooms with a 360° view in the virtual tour. */
   tour: ["living", "kitchen", "master", "bed2", "mbath", "balcony"] as FlatRoomKey[],
+  /**
+   * The 360° views (mockup PANOS): camera position on the plan, whether there's an on-site view yet,
+   * the point to face on arrival, and the doorways to walk through (room, x, y on the plan).
+   */
+  panos: {
+    living: pano(
+      [5.0, 4.4],
+      true,
+      [2.2, 0.3],
+      [
+        ["kitchen", 7.6, 2.25],
+        ["master", 3.85, 5.6],
+        ["balcony", 3.0, 0],
+        ["bed2", 8.6, 5.0],
+      ],
+    ),
+    kitchen: pano([8.7, 2.6], true, [8.9, 0.2], [["living", 7.6, 2.25]]),
+    master: pano(
+      [1.5, 6.4],
+      true,
+      [3.6, 8.2],
+      [
+        ["living", 3.85, 5.6],
+        ["mbath", 4.6, 6.4],
+      ],
+    ),
+    bed2: pano([13.2, 3.1], true, [11.4, 1.6], [["living", 11.45, 4.4]]),
+    mbath: pano([5.8, 8.6], false, [4.7, 8.4], [["master", 5.7, 7.6]]),
+    balcony: pano([3.0, -0.75], false, [3, -8], [["living", 3.0, 0]]),
+  } as Partial<Record<FlatRoomKey, Pano>>,
   /** Pin positions on the dollhouse render, as fractions of its width and height. */
   pins: [
     ["living", 0.438, 0.71],
@@ -67,3 +111,7 @@ export function roomArea(k: FlatRoomKey): string {
 
 export const roomName = (k: FlatRoomKey) => SAMPLE_FLAT.rooms[k].name;
 export const hasTour = (k: FlatRoomKey) => SAMPLE_FLAT.tour.includes(k);
+export const panoOf = (k: FlatRoomKey) => SAMPLE_FLAT.panos[k];
+/** A tour room from a URL parameter, or the living room. */
+export const tourRoom = (k: string | undefined): FlatRoomKey =>
+  k && (SAMPLE_FLAT.tour as string[]).includes(k) ? (k as FlatRoomKey) : "living";

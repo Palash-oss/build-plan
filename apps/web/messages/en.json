@@ -416,6 +416,25 @@
       "see3d": "See in 3D",
       "ask": "Ask for a change",
       "toast": "Change request for the {room} sent to Vikram, your site engineer. You’ll get the cost now and later."
+    },
+    "tour": {
+      "h1": "Virtual tour",
+      "lede": "Drag to look around. Use the circles to walk between rooms.",
+      "walk": "Walk it freely in 3D",
+      "loading": "Loading the 3D tour…",
+      "noWebGL": "The 3D tour needs WebGL, which is off in this browser. This is the still render of the room.",
+      "stillAlt": "Still render of the {room}, as a 360° panorama",
+      "canvas": "360 degree view of the room. Drag to look around.",
+      "go": "Go to {room}",
+      "area": "{area} m²",
+      "show": "Show",
+      "finished": "Finished",
+      "today": "On site, week {week}",
+      "noToday": "No on-site view of this room yet",
+      "rlab": "On site, week {week} · render",
+      "rooms": "Rooms",
+      "planLabel": "Floor plan, you are in the {room}",
+      "sample": "On-site views are captured each week. Rooms without one yet show the finished view."
     }
   },
   "ui": {
