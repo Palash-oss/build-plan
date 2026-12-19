@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 426–430 (signed records). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -307,5 +307,41 @@ th.r {
   .rrec .r {
     grid-column: 2;
     justify-items: start;
+  }
+}
+.docpg {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.6;
+  display: grid;
+  gap: 6px;
+}
+.lphotos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.lphotos img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .mbox .docpg,
+  .mbox .docpg * {
+    visibility: visible;
+  }
+  .mbox .docpg {
+    position: fixed;
+    inset: 0;
+    border: 0;
   }
 }

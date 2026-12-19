@@ -4,6 +4,7 @@
  */
 import type { Role, View } from "@/lib/nav";
 import * as seed from "./seed";
+import { lakh } from "@/lib/money";
 import { TODAY, YEAR } from "./timeline";
 
 export type DemoState = {
@@ -15,6 +16,8 @@ export type DemoState = {
   records: seed.SignedRecord[];
   snags: seed.Snag[];
   channels: seed.Channels;
+  /** Payment stages whose bank demand letter has been sent. */
+  letters: string[];
 };
 
 export const initialState = (): DemoState =>
@@ -27,6 +30,7 @@ export const initialState = (): DemoState =>
     records: seed.RECORDS,
     snags: seed.SNAGS,
     channels: seed.CHANNELS,
+    letters: [] as string[],
   });
 
 export type Action =
@@ -39,6 +43,10 @@ export type Action =
   | { type: "decide"; id: string; ok: boolean; time: string }
   /** Store the chain link for a new record (the store hashes it right after it's added). */
   | { type: "seal"; index: number; prev: string; hash: string }
+  /** Developer raises the demand for the next instalment, with this many site photos as proof. */
+  | { type: "demand"; photos: number; time: string; id: string }
+  /** The bank demand letter for the next instalment is sent. */
+  | { type: "letter"; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -108,6 +116,49 @@ export function reduce(s: DemoState, a: Action): DemoState {
         records: s.records.map((x, i) => (i === a.index ? { ...x, prev: a.prev, hash: a.hash } : x)),
       };
     }
+    case "demand": {
+      const nx = s.payments.find((p) => p.s === "next");
+      if (!nx) return s;
+      const proof = a.photos ? `${a.photos} site photo${a.photos > 1 ? "s" : ""}` : "No photos attached";
+      const d: seed.Decision = {
+        sample: true,
+        id: a.id,
+        kind: "pay",
+        from: seed.DEVELOPER,
+        title: `${nx.n} instalment, ${nx.p}%`,
+        now: 0,
+        later: 0,
+        amt: nx.amt,
+        proof,
+        by: "Due in 14 days",
+        st: "open",
+        stage: nx.n,
+      };
+      const next = {
+        ...s,
+        decisions: [d, ...s.decisions],
+        payments: s.payments.map((p) => (p === nx ? { ...p, s: "req" as const } : p)),
+      };
+      // The mockup's toast says the owner is told; here they are.
+      return notify(
+        next,
+        "owner",
+        `${seed.DEVELOPER} raised the ${nx.n.toLowerCase()} instalment, ${lakh(nx.amt)}, with ${proof.toLowerCase()}.`,
+        "payments",
+        a.time,
+      );
+    }
+    case "letter": {
+      const nx = nextInstalment(s);
+      if (!nx || s.letters.includes(nx.n)) return s;
+      return notify(
+        { ...s, letters: [...s.letters, nx.n] },
+        "owner",
+        `Demand letter for ${nx.n.toLowerCase()} sent to ${seed.LOAN.bank}. Disbursement usually takes 5 to 7 working days.`,
+        "loan",
+        a.time,
+      );
+    }
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;
@@ -173,3 +224,41 @@ export const nextToSeal = (s: DemoState) => {
   const index = s.records.findIndex((r) => !r.hash);
   return index < 0 ? null : index;
 };
+
+/** The instalment due next: raised as a demand, or the next stage to finish. */
+export const nextInstalment = (s: DemoState) => s.payments.find((p) => p.s === "next" || p.s === "req");
+
+/** Changes the owner approved (not payments): the sum of their costs now. */
+export const approvedChanges = (s: DemoState) =>
+  s.decisions.filter((d) => d.st === "yes" && d.kind !== "pay").reduce((t, d) => t + d.now, 0);
+
+/**
+ * Each instalment split between the owner's own money and the loan (mockup V.loan): own money pays
+ * the first instalments until it runs out, then the bank pays the rest.
+ */
+export function loanShares(s: DemoState, sanction = seed.LOAN.sanction) {
+  const own = seed.TOTAL - sanction;
+  let before = 0;
+  return s.payments.map((p) => {
+    const fromOwn = Math.max(0, Math.min(p.amt, own - before));
+    before += p.amt;
+    return { ...p, fromOwn, fromBank: p.amt - fromOwn };
+  });
+}
+
+/** What the bank has paid so far: its share of the paid instalments. */
+export const bankPaid = (s: DemoState) =>
+  loanShares(s)
+    .filter((p) => p.s === "paid")
+    .reduce((t, p) => t + p.fromBank, 0);
+
+/** A receipt in Documents for each paid instalment (mockup docList). */
+export const receipts = (s: DemoState) =>
+  s.payments
+    .filter((p) => p.s === "paid")
+    .map((p) => ({
+      n: `Receipt: ${p.n}`,
+      cat: "Receipts",
+      meta: `${lakh(p.amt)}, paid ${p.d}`,
+      st: "ok" as const,
+    }));

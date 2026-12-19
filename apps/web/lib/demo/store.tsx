@@ -39,7 +39,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(KEY);
-      if (saved) dispatch({ type: "load", s: JSON.parse(saved) as DemoState });
+      // Fields added since the tab saved its state start from the seed.
+      if (saved)
+        dispatch({ type: "load", s: { ...initialState(), ...(JSON.parse(saved) as Partial<DemoState>) } });
     } catch {}
     loaded.current = true;
   }, []);

@@ -20,6 +20,14 @@ export const PEOPLE = {
   architect: "Ananya Rao, architect",
 };
 export const DEVELOPER = "Orbit Developers";
+/** The owner's home loan (mockup SANCTION): the bank pays the stages after the owner's own share. */
+export const LOAN = {
+  sample: true as const,
+  sanction: rs(11_000_000),
+  bank: "Sample Bank",
+  branch: "Baner branch",
+  account: "4471",
+};
 /** The demo's sign-in phone, masked, and its fixed one-time code (nothing is sent). */
 export const DEMO_PHONE = "+91 98200 •••45";
 export const DEMO_CODE = "482913";

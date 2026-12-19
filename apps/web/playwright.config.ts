@@ -23,6 +23,9 @@ const WEBGL = "e2e/live3d.spec.ts";
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
+  // Every worker hits one `next start` server. The default (half the cores: 12 here) slowed its
+  // responses past the 5 s expect timeout as the suite grew; 6 runs clean in the same time. CI keeps its default.
+  workers: process.env.CI ? undefined : 6,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
