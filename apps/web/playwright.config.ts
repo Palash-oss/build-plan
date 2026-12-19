@@ -18,7 +18,7 @@ const noGL = { launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] }
 // WebGL in headless Chrome on machines without a GPU (CI) needs the software fallback switched on.
 const softGL = { launchOptions: { args: ["--enable-unsafe-swiftshader"] } };
 /** Tests that render live WebGL. */
-const WEBGL = "e2e/live3d.spec.ts";
+const WEBGL = ["e2e/live3d.spec.ts", "e2e/tour.spec.ts"];
 
 export default defineConfig({
   testDir: "tests",

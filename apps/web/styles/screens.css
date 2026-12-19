@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -408,4 +408,188 @@ th.r {
 .spec td:first-child {
   color: var(--muted);
   width: 30%;
+}
+.tour {
+  position: relative;
+  height: calc(100vh - 150px);
+  min-height: 460px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #151617;
+}
+@media (max-width: 980px) {
+  .tour {
+    height: calc(100vh - 190px);
+  }
+}
+.tour canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.tour canvas:active {
+  cursor: grabbing;
+}
+.tbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.tbar > * {
+  pointer-events: auto;
+}
+.troom {
+  background: rgba(17, 18, 19, 0.78);
+  color: #fff;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+.troom b {
+  font-weight: 500;
+  font-size: 15px;
+  display: block;
+}
+.tour .seg {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: transparent;
+}
+.tour .seg button {
+  color: #3a3c3f;
+}
+.tour .seg button.on {
+  background: #1f3be8;
+  color: #fff;
+}
+.tour .seg button[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.thumbs {
+  position: absolute;
+  left: 12px;
+  right: 200px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+@media (max-width: 700px) {
+  .thumbs {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+.thumbs button {
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(17, 18, 19, 0.72);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  min-height: 36px;
+  backdrop-filter: blur(6px);
+}
+.thumbs button.on {
+  background: #1f3be8;
+  color: #fff;
+  border-color: #1f3be8;
+}
+.mapw {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 176px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 8px;
+  padding: 8px;
+}
+@media (max-width: 700px) {
+  .mapw {
+    display: none;
+  }
+}
+.mapw svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+}
+.hs i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(31, 59, 232, 0.55);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14);
+  display: block;
+}
+.hs span {
+  font-size: 12px;
+  background: rgba(17, 18, 19, 0.78);
+  padding: 3px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.hs:hover i {
+  background: rgba(255, 255, 255, 0.9);
+}
+.tnote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(17, 18, 19, 0.8);
+  color: #fff;
+  padding: 14px 18px;
+  border-radius: 8px;
+  max-width: 320px;
+  text-align: center;
+  font-size: 14px;
+}
+/* Not in the mockup: the WebGL-off still, the note under it, and the render label (section 8). */
+.tour .tstill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tnote.low {
+  top: auto;
+  bottom: 64px;
+  transform: translateX(-50%);
+}
+.tour .rlab {
+  top: 76px;
+  bottom: auto;
+  z-index: 2;
+}
+.tour .rlab:empty {
+  display: none;
 }
