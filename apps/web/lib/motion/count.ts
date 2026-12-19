@@ -40,9 +40,12 @@ export function countTo(el: Target, to: number, opts: CountOpts = {}, reduce = f
   }
   const t0 = clock.now();
   const dur = 1400;
+  let last: string | null = null;
   const step = (now: number) => {
+    // Something else changed the text (React re-rendered a new value): stop, never write over it.
+    if (last !== null && el.textContent !== last) return;
     const k = Math.min(1, (now - t0) / dur);
-    el.textContent = formatCount(to * easeOutExpo(k), opts);
+    el.textContent = last = formatCount(to * easeOutExpo(k), opts);
     if (k < 1) clock.frame(step);
   };
   step(t0);

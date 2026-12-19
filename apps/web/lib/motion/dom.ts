@@ -1,6 +1,13 @@
 /** Motion layer, ported from mockup/motion.js. Everything settles instantly with reduced motion. */
 import { countText, countTo } from "./count";
 
+/**
+ * The element's only text node, or null. Counters write to this node, not the element: replacing an
+ * element's text would swap out the node React owns, and React's later updates would be lost.
+ */
+const textNode = (el: Element): Text | null =>
+  el.childNodes.length === 1 && el.firstChild?.nodeType === Node.TEXT_NODE ? (el.firstChild as Text) : null;
+
 export const prefersReduced = () =>
   typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -9,8 +16,10 @@ const GLOW = ".glow,.card,.feat>div,.types button";
 
 /** Reveal [data-rv] elements once and start [data-count] counters when they scroll into view. */
 function reveals(reduce: boolean) {
-  const start = (c: HTMLElement) =>
-    countTo(c, Number(c.dataset.count), { fmt: c.dataset.fmt === "in" }, reduce);
+  const start = (c: HTMLElement) => {
+    const node = textNode(c);
+    if (node) countTo(node, Number(c.dataset.count), { fmt: c.dataset.fmt === "in" }, reduce);
+  };
   const io = new IntersectionObserver(
     (es) =>
       es.forEach((e) => {
@@ -96,7 +105,10 @@ export function enterView(view: HTMLElement, reduce = prefersReduced()) {
   view.querySelectorAll<HTMLElement>(".stg i").forEach((c, i) => c.style.setProperty("--i", String(i)));
   void view.offsetWidth;
   view.classList.add("vin");
-  [...view.querySelectorAll<HTMLElement>("b.num")].slice(0, 12).forEach((b) => countText(b));
+  [...view.querySelectorAll<HTMLElement>("b.num")].slice(0, 12).forEach((b) => {
+    const node = textNode(b);
+    if (node) countText(node);
+  });
 }
 
 export type NavBox = { x: number; y: number; w: number; h: number };

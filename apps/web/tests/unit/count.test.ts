@@ -73,3 +73,18 @@ describe("count-up", () => {
     expect(el.textContent).toBe("₹1,23,000");
   });
 });
+
+describe("countTo leaves text it no longer owns", () => {
+  it("stops when something else changes the text mid-count", () => {
+    let t = 0;
+    const frames: ((n: number) => void)[] = [];
+    const clock = { now: () => t, frame: (cb: (n: number) => void) => frames.push(cb) };
+    const el = { textContent: "0" as string | null };
+    countTo(el, 100, {}, false, clock);
+    el.textContent = "3"; // React renders a new value
+    t = 2000;
+    frames.shift()!(t);
+    expect(el.textContent).toBe("3");
+    expect(frames).toHaveLength(0);
+  });
+});
