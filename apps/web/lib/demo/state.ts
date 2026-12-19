@@ -37,6 +37,8 @@ export type Action =
   | { type: "channel"; role: Role; ch: "wa" | "mail"; on: boolean }
   /** Owner signs an approval, decline or payment release (after the code check in the sign step). */
   | { type: "decide"; id: string; ok: boolean; time: string }
+  /** Store the chain link for a new record (the store hashes it right after it's added). */
+  | { type: "seal"; index: number; prev: string; hash: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -97,6 +99,15 @@ export function reduce(s: DemoState, a: Action): DemoState {
       return notify(s, a.to, a.t, a.link, a.time);
     case "decide":
       return decide(s, a.id, a.ok, a.time);
+    case "seal": {
+      const r = s.records[a.index];
+      // Only the next unsealed record, linked to the last sealed one; anything else is stale.
+      if (!r || r.hash || s.records[a.index - 1]?.hash !== (a.index ? a.prev : undefined)) return s;
+      return {
+        ...s,
+        records: s.records.map((x, i) => (i === a.index ? { ...x, prev: a.prev, hash: a.hash } : x)),
+      };
+    }
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;
@@ -156,3 +167,9 @@ export function navCount(s: DemoState, role: Role, view: View): number {
 
 /** Who may approve, decline or release: only the owner, and only while it's open. */
 export const canDecide = (role: Role, d: seed.Decision) => role === "owner" && d.st === "open";
+
+/** The first record without a chain link. Records are sealed in order, so the one before it has one. */
+export const nextToSeal = (s: DemoState) => {
+  const index = s.records.findIndex((r) => !r.hash);
+  return index < 0 ? null : index;
+};

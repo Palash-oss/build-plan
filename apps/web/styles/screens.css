@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 426–430 (signed records). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -250,4 +250,62 @@ th.r {
 }
 .lg.f {
   background: var(--warn);
+}
+.okbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--good-soft);
+  color: var(--good);
+  font-weight: 600;
+}
+.okbar.bad {
+  background: #fdecea;
+  color: var(--neg);
+}
+.rrec {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.rrec + .rrec {
+  border-top: 1px solid var(--line);
+}
+.rrec b {
+  font-weight: 600;
+}
+.rrec .rn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+.rrec .r {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.rrec code {
+  font: 11px var(--m);
+  color: var(--muted);
+  background: var(--sunk);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+@media (max-width: 600px) {
+  .rrec {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  .rrec .r {
+    grid-column: 2;
+    justify-items: start;
+  }
 }

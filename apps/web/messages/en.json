@@ -337,6 +337,19 @@
       "today": "On site, week {week}",
       "altFinished": "Photoreal cutaway of your flat, finished and furnished",
       "altToday": "Render of your flat as it stands on site in week {week}: bare walls, materials stacked"
+    },
+    "records": {
+      "h1": "Signed records",
+      "lede": "Every approval, decline and payment release, with who signed, how and when. Each record is linked to the one before it, so a changed or deleted record is caught.",
+      "check": "Check the records",
+      "intact": "All {n} records are intact. Checked {time}.",
+      "broken": "Record {no}, “{what}”, has been changed, or the record before it was removed. Contact support.",
+      "toastOk": "All records intact.",
+      "toastBad": "A record was changed.",
+      "meta": "{by} · {method} · {at}",
+      "fingerprint": "Record fingerprint",
+      "hash": "{h}…",
+      "sealing": "Sealing…"
     }
   },
   "ui": {
