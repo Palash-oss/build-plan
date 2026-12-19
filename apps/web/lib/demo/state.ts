@@ -6,7 +6,8 @@ import type { Role, View } from "@/lib/nav";
 import * as seed from "./seed";
 import { lakh } from "@/lib/money";
 import { roomName, type FlatRoomKey } from "@/lib/plans/flat";
-import { TODAY, YEAR } from "./timeline";
+import { checks, pick, VERSIONS, type CatKey, type Cfg, type Version } from "@/lib/studio/catalogue";
+import { TODAY, wk, YEAR } from "./timeline";
 
 export type DemoState = {
   decisions: seed.Decision[];
@@ -19,6 +20,8 @@ export type DemoState = {
   channels: seed.Channels;
   /** Payment stages whose bank demand letter has been sent. */
   letters: string[];
+  /** Design studio: the shared versions, the one the draft started from, and the draft. */
+  studio: { versions: Version[]; from: number; draft: Cfg };
 };
 
 export const initialState = (): DemoState =>
@@ -32,6 +35,7 @@ export const initialState = (): DemoState =>
     snags: seed.SNAGS,
     channels: seed.CHANNELS,
     letters: [] as string[],
+    studio: { versions: VERSIONS, from: 3, draft: VERSIONS[2]!.cfg },
   });
 
 export type Action =
@@ -50,6 +54,13 @@ export type Action =
   | { type: "letter"; time: string }
   /** Owner asks for a change to a room's specification; the builder is asked for the costs. */
   | { type: "change"; room: FlatRoomKey; time: string }
+  /** Design studio: change one choice in the draft, or go back to the version it started from. */
+  | { type: "studioPick"; k: CatKey; name: string }
+  | { type: "studioReset" }
+  /** Save the draft as the next version and send it to the other side. */
+  | { type: "studioSend"; role: Role; note: string; time: string }
+  /** Agree the latest version from the other side; its site work becomes decisions. */
+  | { type: "studioAccept"; role: Role; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -170,6 +181,63 @@ export function reduce(s: DemoState, a: Action): DemoState {
         "site-req",
         a.time,
       );
+    case "studioPick":
+      return { ...s, studio: { ...s.studio, draft: pick(s.studio.draft, a.k, a.name) } };
+    case "studioReset":
+      return { ...s, studio: { ...s.studio, draft: versionOf(s, s.studio.from).cfg } };
+    case "studioSend": {
+      const n = s.studio.versions.length + 1;
+      const owner = a.role === "owner";
+      const v: Version = {
+        sample: true,
+        n,
+        by: owner ? seed.PEOPLE.owner : seed.PEOPLE.engineer,
+        role: a.role,
+        at: `Today, ${a.time}`,
+        note: a.note.trim() || "Updated choices.",
+        cfg: s.studio.draft,
+        st: "sent",
+      };
+      return notify(
+        { ...s, studio: { ...s.studio, versions: [...s.studio.versions, v], from: n } },
+        owner ? "builder" : "owner",
+        `${firstName(v.by)} sent version ${n} of the design: ${v.note}`,
+        "studio",
+        a.time,
+      );
+    }
+    case "studioAccept": {
+      const last = incomingVersion(s, a.role);
+      if (!last) return s;
+      const versions = s.studio.versions.map((v) =>
+        v.n === last.n
+          ? { ...v, st: "agreed" as const }
+          : v.st === "sent"
+            ? { ...v, st: "saved" as const }
+            : v,
+      );
+      const added: seed.Decision[] = siteWorkFrom(s, last).map(([title, now, later], i) => ({
+        sample: true,
+        id: `s${last.n}-${i}`,
+        from: `Design studio, version ${last.n}`,
+        room: /fridge|Dishwasher/.test(title) ? "kitchen" : "living",
+        title,
+        why: "Comes from the agreed design. The site team needs this before plaster.",
+        now,
+        later,
+        by: `Before plaster, ${wk(18)}`,
+        st: "open",
+      }));
+      const next = {
+        ...s,
+        decisions: [...s.decisions, ...added],
+        studio: { versions, from: last.n, draft: last.cfg },
+      };
+      const by = a.role === "owner" ? seed.PEOPLE.owner : firstName(seed.PEOPLE.engineer);
+      return last.role === "architect"
+        ? next
+        : notify(next, last.role, `${by} accepted version ${last.n}.`, "studio", a.time);
+    }
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;
@@ -273,3 +341,18 @@ export const receipts = (s: DemoState) =>
       meta: `${lakh(p.amt)}, paid ${p.d}`,
       st: "ok" as const,
     }));
+
+/* ---------- design studio ---------- */
+
+const firstName = (by: string) => by.split(",")[0]!;
+export const versionOf = (s: DemoState, n: number) => s.studio.versions.find((v) => v.n === n)!;
+/** The latest version, if the other side sent it and it's waiting for `role`. */
+export function incomingVersion(s: DemoState, role: Role) {
+  const last = s.studio.versions.at(-1)!;
+  return last.role !== role && last.role !== "architect" && last.st === "sent" ? last : null;
+}
+/** Site work in a version that isn't a decision yet: [title, cost now, cost later]. */
+export const siteWorkFrom = (s: DemoState, v: Version) =>
+  checks(v.cfg)
+    .map(([t, now, later]) => [t.replace(/\.$/, ""), now, later] as const)
+    .filter(([t]) => !s.decisions.some((d) => d.title === t));
