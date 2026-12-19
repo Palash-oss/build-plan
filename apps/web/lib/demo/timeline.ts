@@ -25,3 +25,6 @@ export const wk = (w: number) => dayMonth(weekStart(w));
 /** "Today" in the sample: Wednesday of week 14 (the latest site update is stamped 16 Dec). */
 export const TODAY = dayMonth(weekStart(WEEK) + 2 * 86_400_000);
 export const YEAR = 2026;
+
+/** "30 Jun 2027". */
+export const fullDate = (t: number) => `${dayMonth(t)} ${new Date(t).getUTCFullYear()}`;

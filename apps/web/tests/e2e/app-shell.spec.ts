@@ -108,12 +108,19 @@ for (const [who, items] of [
   ["builder", BUILDER],
 ] as const) {
   test(`every ${who} menu link loads with no console errors`, async ({ page }) => {
+    // One test, a whole menu: ~16 navigations that each render on the server (the layout reads the
+    // role cookie). That takes 1–2 s apiece when the full suite runs in parallel, past the 30 s default.
+    test.setTimeout(90_000);
     const errors = watchErrors(page);
     await page.goto(who === "owner" ? "/overview" : "/portfolio");
     for (const label of items) {
+      const href = (await item(page, label).getAttribute("href"))!;
       await item(page, label).click();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(label);
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
       await expect(item(page, label)).toHaveAttribute("aria-current", "page");
+      // Built screens have their own headings ("Week 14: …"); empty ones are titled with the label.
+      await expect(page.locator("#view h1")).toHaveCount(1);
+      await expect(page.locator("#view h1")).not.toBeEmpty();
       await expect(menu(page)).toHaveText(items);
     }
     expect(errors).toEqual([]);

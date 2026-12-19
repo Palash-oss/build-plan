@@ -10,25 +10,30 @@ import { SAMPLE } from "@/lib/sample";
 type State = "finished" | "today";
 
 /** Rooms with chips on phones, where the pins are too small to tap. */
-const CHIPS: FlatRoomKey[] = ["living", "kitchen", "master", "bed2"];
+const LANDING_CHIPS: FlatRoomKey[] = ["living", "kitchen", "master", "bed2"];
 
 export const tourHref = (k: FlatRoomKey) => `/tour?room=${k}`;
 
 /**
  * Cutaway render of the sample flat with room pins. Pins of rooms with a 360° view open the tour.
  * The on-site render is labelled with the week and as a render (never passed off as a photo).
+ * `app`: the Overview's version (mockup dollCard): pins and chips for rooms with a 360° view only.
  */
-export function Dollhouse() {
+export function Dollhouse({ variant = "landing" }: { variant?: "landing" | "app" }) {
   const t = useTranslations("landing");
+  const tc = useTranslations(variant === "app" ? "app.doll" : "landing.tour");
+  const app = variant === "app";
+  const pins = app ? SAMPLE_FLAT.pins.filter(([k]) => hasTour(k)) : SAMPLE_FLAT.pins;
+  const chips = app ? SAMPLE_FLAT.tour : LANDING_CHIPS;
   const router = useRouter();
   const [state, setState] = useState<State>("finished");
   return (
-    <div className="doll" id="ldoll">
+    <div className="doll" id={app ? "doll" : "ldoll"}>
       <div className="dimg">
         {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized webp render */}
         <img
           src={`/img/doll_${state}.webp`}
-          alt={state === "finished" ? t("tour.altFinished") : t("tour.altToday", { week: SAMPLE.week })}
+          alt={state === "finished" ? tc("altFinished") : tc("altToday", { week: SAMPLE.week })}
           data-dimg
         />
         {state === "today" && <span className="rlab">{t("onSite", { week: SAMPLE.week })}</span>}
@@ -39,13 +44,13 @@ export function Dollhouse() {
           value={state}
           onChange={setState}
           options={[
-            { value: "finished", label: t("tour.finished") },
-            { value: "today", label: t("tour.today") },
+            { value: "finished", label: tc("finished") },
+            { value: "today", label: tc("today", { week: SAMPLE.week }) },
           ]}
         />
       </div>
       <div data-pins>
-        {SAMPLE_FLAT.pins.map(([k, u, v]) => {
+        {pins.map(([k, u, v]) => {
           const style = { left: `${u * 100}%`, top: `${v * 100}%` };
           const body = (
             <>
@@ -73,7 +78,7 @@ export function Dollhouse() {
         })}
       </div>
       <div className="dchips">
-        {CHIPS.map((k) => (
+        {chips.map((k) => (
           <Link key={k} className="btn sm" href={tourHref(k)} data-goroom={k}>
             {roomName(k)}
           </Link>

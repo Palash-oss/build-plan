@@ -950,3 +950,7 @@
     font-size: 11px;
   }
 }
+/* Inside a wipe, the label sits above the drag area. */
+.wipe .rlab {
+  z-index: 3;
+}

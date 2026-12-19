@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 /**
@@ -13,6 +13,7 @@ export function Wipe({
   initial = 50,
   className,
   style,
+  children,
 }: {
   after: { src: string; alt: string };
   before: { src: string; alt: string };
@@ -20,6 +21,8 @@ export function Wipe({
   initial?: number;
   className?: string;
   style?: CSSProperties;
+  /** Overlays inside the frame, such as a render label. */
+  children?: ReactNode;
 }) {
   const [v, setV] = useState(initial);
   return (
@@ -43,6 +46,7 @@ export function Wipe({
         aria-label={label}
         onChange={(e) => setV(Number(e.target.value))}
       />
+      {children}
     </div>
   );
 }

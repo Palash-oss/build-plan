@@ -412,3 +412,13 @@ export const SNAGS: Snag[] = [
     fix: "Washer replaced, tested for 24 hours.",
   },
 ];
+
+/** Possession: the date registered with RERA, and the forecast from real progress. */
+export const POSSESSION = {
+  sample: true,
+  promised: Date.UTC(2027, 5, 30),
+  forecast: Date.UTC(2027, 6, 14),
+  /** Positions on the progress bar, as in the mockup. */
+  promisedAt: 88,
+  forecastAt: 94,
+} as const;
