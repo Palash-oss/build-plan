@@ -939,3 +939,14 @@
   color: #fff;
   pointer-events: none;
 }
+
+/* Phones: the mockup hid both hero labels, leaving the on-site render unlabelled (build prompt,
+   section 8). The on-site label shows; "Finished" stays hidden, as two don't fit side by side. */
+@media (max-width: 600px) {
+  .hero .wlab.l {
+    display: block;
+    top: 76px;
+    left: 16px;
+    font-size: 11px;
+  }
+}

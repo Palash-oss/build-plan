@@ -29,7 +29,12 @@ test("the on-site image is labelled with the week and as a render (never passed 
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("#nowl .wlab.l")).toHaveText("On site, week 14 · render");
+  const label = page.locator("#nowl .wlab.l");
+  await expect(label).toHaveText("On site, week 14 · render");
+  // Visible at every width (phones too), clear of the site nav and inside the window.
+  await expect(label).toBeInViewport({ ratio: 1 });
+  const [l, nav] = [(await label.boundingBox())!, (await page.locator(".lnav").boundingBox())!];
+  expect(l.y).toBeGreaterThanOrEqual(nav.y + nav.height);
 });
 
 test("arrow keys move the wipe", async ({ page }) => {
