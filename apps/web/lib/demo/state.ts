@@ -74,6 +74,8 @@ export type Action =
     }
   /** Site engineer raises a decision for the owner (Raise a decision). Checked with raiseProblems. */
   | { type: "raise"; d: RaiseInput; id: string; time: string }
+  /** Developer sends a notice; the demo owner gets it if their flat is among the recipients. */
+  | { type: "notice"; text: string; reachesOwner: boolean; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -293,6 +295,10 @@ export function reduce(s: DemoState, a: Action): DemoState {
         a.time,
       );
     }
+    case "notice":
+      return a.reachesOwner && a.text.trim()
+        ? notify(s, "owner", `Notice from ${seed.DEVELOPER}: ${a.text.trim()}`, "messages", a.time)
+        : s;
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;

@@ -69,6 +69,7 @@ export const PAIRS: Pair[] = [
       "site-req",
       "site-pay",
       "post",
+      "portfolio",
     ] as const
   ).map((v) => ({
     name: `app-${v}`,

@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone), 437–439 (flats grid). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -930,4 +930,49 @@ th.r {
 .stamp.bad {
   background: var(--warn-soft);
   color: var(--warn);
+}
+
+.heat {
+  display: grid;
+  gap: 4px;
+  max-height: 520px;
+  overflow: auto;
+}
+.hr {
+  display: grid;
+  grid-template-columns: 28px repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+.hf {
+  font-size: 11px;
+  color: var(--muted);
+}
+.hc {
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: #fff;
+  font: 600 11px var(--m);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--spring),
+    background 0.2s;
+}
+.hc.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.hc.unsold {
+  border-style: dashed;
+  background: transparent;
+}
+.hc.sel {
+  outline: 2px solid #0a0b0e;
+  outline-offset: 1px;
+}
+.hc:hover {
+  transform: scale(1.06);
 }
