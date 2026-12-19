@@ -105,3 +105,14 @@ describe("bank demand letters", () => {
     expect(reduce(s, { type: "letter", time: "11:01" })).toBe(s);
   });
 });
+
+describe("specification change requests", () => {
+  it("asking for a change tells the builder, linking to Raise a decision", () => {
+    const s = reduce(initialState(), { type: "change", room: "kitchen", time: "12:00" });
+    expect(notificationsFor(s, "builder")[0]).toMatchObject({
+      t: "S. Kale asked for a change to the kitchen specification. Reply with the cost now and later.",
+      link: "site-req",
+      un: true,
+    });
+  });
+});

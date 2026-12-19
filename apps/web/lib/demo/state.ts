@@ -5,6 +5,7 @@
 import type { Role, View } from "@/lib/nav";
 import * as seed from "./seed";
 import { lakh } from "@/lib/money";
+import { roomName, type FlatRoomKey } from "@/lib/plans/flat";
 import { TODAY, YEAR } from "./timeline";
 
 export type DemoState = {
@@ -47,6 +48,8 @@ export type Action =
   | { type: "demand"; photos: number; time: string; id: string }
   /** The bank demand letter for the next instalment is sent. */
   | { type: "letter"; time: string }
+  /** Owner asks for a change to a room's specification; the builder is asked for the costs. */
+  | { type: "change"; room: FlatRoomKey; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
   | { type: "reset" };
@@ -159,6 +162,14 @@ export function reduce(s: DemoState, a: Action): DemoState {
         a.time,
       );
     }
+    case "change":
+      return notify(
+        s,
+        "builder",
+        `${seed.PEOPLE.owner} asked for a change to the ${roomName(a.room).toLowerCase()} specification. Reply with the cost now and later.`,
+        "site-req",
+        a.time,
+      );
     case "ask": {
       const x = s.decisions.find((d) => d.id === a.id);
       if (!x || !a.q.trim()) return s;

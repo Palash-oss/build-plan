@@ -401,6 +401,21 @@
       "print": "Print or save as PDF",
       "send": "Send to the bank",
       "toastSent": "Sent to the bank. You’ll be told when it pays."
+    },
+    "schedule": {
+      "h1": "Schedule",
+      "lede": "{weeks} weeks from structure to possession. Choices lock as the build passes them.",
+      "weeks": "Wk {from}–{to}",
+      "week": "Wk {w}",
+      "now": "In progress",
+      "updates": "Site updates"
+    },
+    "specs": {
+      "h1": "Specifications",
+      "lede": "What goes into each room. Ask for a change before its lock date.",
+      "see3d": "See in 3D",
+      "ask": "Ask for a change",
+      "toast": "Change request for the {room} sent to Vikram, your site engineer. You’ll get the cost now and later."
     }
   },
   "ui": {
