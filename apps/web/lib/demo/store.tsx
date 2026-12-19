@@ -10,7 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import type { Role, View } from "@/lib/nav";
-import { initialState, reduce, type Action, type DemoState } from "./state";
+import { seal } from "./chain";
+import { initialState, nextToSeal, reduce, type Action, type DemoState } from "./state";
 
 /** Demo state lives in this tab only (sessionStorage), like the mockup's in-memory data. */
 const KEY = "lh-demo-v1";
@@ -48,6 +49,21 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem(KEY, JSON.stringify(state));
     } catch {}
   }, [state]);
+
+  // Seal new signed records into the chain, one at a time, oldest first.
+  const toSeal = nextToSeal(state);
+  const sealRec = toSeal === null ? null : state.records[toSeal];
+  useEffect(() => {
+    if (toSeal === null || !sealRec) return;
+    let live = true;
+    void seal(sealRec, state.records[toSeal - 1]).then((l) => {
+      if (live) dispatch({ type: "seal", index: toSeal, ...l });
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the record being sealed
+  }, [toSeal, sealRec]);
 
   const notify = useCallback(
     (to: Role, t: string, link: View) => dispatch({ type: "notify", to, t, link, time: clock() }),

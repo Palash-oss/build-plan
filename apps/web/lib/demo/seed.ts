@@ -4,6 +4,7 @@
  * Text here (titles, people, notes) is project content, not UI copy, so it isn't in messages.
  */
 import type { FlatRoomKey } from "@/lib/plans/flat";
+import { GENESIS } from "./chain";
 import { rs, type Paise } from "@/lib/money";
 import type { Role } from "@/lib/nav";
 import type { View } from "@/lib/nav";
@@ -296,8 +297,20 @@ export const WHATSAPP: WhatsApp[] = [
   },
 ];
 
-/** Signed actions, oldest first. Hashes are computed from these (ticket #23). */
-export type SignedRecord = Sample<{ what: string; amount: Paise; by: string; method: string; at: string }>;
+/**
+ * Signed actions, oldest first, each linked to the one before (lib/demo/chain.ts). The seed's links
+ * are stored as signed, like real records; a unit test re-hashes them. New records are sealed by the
+ * store right after they're added, so `prev` and `hash` are briefly missing.
+ */
+export type SignedRecord = Sample<{
+  what: string;
+  amount: Paise;
+  by: string;
+  method: string;
+  at: string;
+  prev?: string;
+  hash?: string;
+}>;
 const OTP = `OTP to ${DEMO_PHONE}`;
 export const RECORDS: SignedRecord[] = [
   {
@@ -307,6 +320,8 @@ export const RECORDS: SignedRecord[] = [
     by: PEOPLE.owner,
     method: "Aadhaar e-sign",
     at: "3 Oct 2026, 11:04",
+    prev: GENESIS,
+    hash: "3a7b76d05386c8f8e0f40a488dbda6a2fd841812ff3175b8b74551752004b119",
   },
   {
     ...S,
@@ -315,6 +330,8 @@ export const RECORDS: SignedRecord[] = [
     by: PEOPLE.owner,
     method: OTP,
     at: "9 Nov 2026, 18:21",
+    prev: "3a7b76d05386c8f8e0f40a488dbda6a2fd841812ff3175b8b74551752004b119",
+    hash: "efed04e4c7a1be323f9d4a65765678dfa12993c7a2964e0212eebbdfaac44bb7",
   },
   {
     ...S,
@@ -323,6 +340,8 @@ export const RECORDS: SignedRecord[] = [
     by: PEOPLE.owner,
     method: OTP,
     at: "26 Oct 2026, 09:47",
+    prev: "efed04e4c7a1be323f9d4a65765678dfa12993c7a2964e0212eebbdfaac44bb7",
+    hash: "a8eaade530a4c4485be13585142cd10fbc8e4ec5c003e56ffcd49a84badd87f2",
   },
   {
     ...S,
@@ -331,6 +350,8 @@ export const RECORDS: SignedRecord[] = [
     by: PEOPLE.owner,
     method: OTP,
     at: "24 Nov 2026, 12:30",
+    prev: "a8eaade530a4c4485be13585142cd10fbc8e4ec5c003e56ffcd49a84badd87f2",
+    hash: "5b97ef61fa4def0b90c6f2a5290714fd8e232c336557baeb8e693c4cdbc3e025",
   },
   {
     ...S,
@@ -339,6 +360,8 @@ export const RECORDS: SignedRecord[] = [
     by: PEOPLE.owner,
     method: OTP,
     at: "12 Dec 2026, 16:05",
+    prev: "5b97ef61fa4def0b90c6f2a5290714fd8e232c336557baeb8e693c4cdbc3e025",
+    hash: "79b1ca254759ef593a96ce07baab59078cb55574471d5a341dc5aab6955c588f",
   },
 ];
 
