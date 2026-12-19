@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -841,4 +841,93 @@ th.r {
   border-inline-start: 2px solid var(--warn);
   padding: 2px 0 2px 10px;
   font-size: 13px;
+}
+
+.phonewrap {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .phonewrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.phone {
+  border: 10px solid #0a0b0e;
+  border-radius: 38px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 30px 60px -30px rgba(10, 11, 14, 0.5);
+}
+.pbar2 {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 18px;
+  font: 600 12px var(--m);
+  background: #fff;
+}
+.pscr {
+  padding: 8px 18px 22px;
+  display: grid;
+  gap: 14px;
+}
+.pscr h3 {
+  font: 600 20px var(--hf);
+  letter-spacing: -0.02em;
+}
+.camb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  border: 2px dashed var(--line2);
+  border-radius: 14px;
+  color: var(--acc);
+  font-weight: 700;
+  cursor: pointer;
+}
+.camb input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.camb:focus-within {
+  outline: 2px solid var(--acc);
+}
+.thumbs2 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.thumbs2 img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.stamp {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.stamp b {
+  display: block;
+  font-size: 13px;
+}
+.stamp span {
+  font-size: 12px;
+  color: var(--ink2);
+}
+/* Not in the mockup: the stamp when a photo was taken away from the site. */
+.stamp.bad {
+  background: var(--warn-soft);
+  color: var(--warn);
 }

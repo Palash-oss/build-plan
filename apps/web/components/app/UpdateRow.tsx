@@ -17,6 +17,11 @@ export function UpdateRow({ u }: { u: Update }) {
         <div className="row" style={{ marginTop: 8 }}>
           <span className="tag">{t("stage", { st: u.st, pct: u.pct })}</span>
           {u.ph > 0 && <span className="sm muted">{t("photos", { n: u.ph })}</span>}
+          {u.unverified && (
+            <span className="tag warn" title={t("offSiteTitle")}>
+              {t("offSite")}
+            </span>
+          )}
           {u.ver && (
             <>
               <span className="tag ok" title={u.ver}>

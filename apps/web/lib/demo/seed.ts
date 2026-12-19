@@ -172,7 +172,17 @@ export const PAYMENTS: Payment[] = (
 ).map(([n, p, s, d]) => ({ ...S, n, p, amt: (TOTAL * p) / 100, s, d }));
 
 /** Weekly site updates, newest first. `ver`: the photo stamp matched the site. */
-export type Update = Sample<{ w: number; t: string; st: string; pct: number; ph: number; ver?: string }>;
+export type Update = Sample<{
+  w: number;
+  t: string;
+  st: string;
+  pct: number;
+  ph: number;
+  /** Stamp: when, and that the photos' location matched the site. */
+  ver?: string;
+  /** The photos' location didn't match the site. */
+  unverified?: boolean;
+}>;
 export const UPDATES: Update[] = [
   {
     ...S,

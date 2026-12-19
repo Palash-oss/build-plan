@@ -62,7 +62,16 @@ export type Action =
   /** Agree the latest version from the other side; its site work becomes decisions. */
   | { type: "studioAccept"; role: Role; time: string }
   /** Site engineer posts this week's update (This week). */
-  | { type: "post"; stage: string; pct: number; text: string; photos: number; time: string }
+  | {
+      type: "post";
+      stage: string;
+      pct: number;
+      text: string;
+      photos: number;
+      time: string;
+      /** Post from phone: the photos' location check. */
+      stamp?: "matched" | "off-site";
+    }
   /** Site engineer raises a decision for the owner (Raise a decision). Checked with raiseProblems. */
   | { type: "raise"; d: RaiseInput; id: string; time: string }
   /** Owner asks a question on an open decision. */
@@ -250,6 +259,8 @@ export function reduce(s: DemoState, a: Action): DemoState {
         st: a.stage,
         pct: Math.max(0, Math.min(100, Math.round(a.pct))),
         ph: a.photos,
+        ...(a.stamp === "matched" && { ver: `${TODAY}, ${a.time}, location matched the site` }),
+        ...(a.stamp === "off-site" && { unverified: true }),
       };
       const photos = a.photos ? `${a.photos} photo${a.photos > 1 ? "s" : ""}` : "no photos";
       return notify(
