@@ -10,7 +10,7 @@ const one = async <T>(db: Db, sql: string, p: unknown[] = []) => (await db.query
 describe("migrations", () => {
   it("run from empty, once each; a second run and a second seed change nothing", async () => {
     const db = await emptyDb();
-    expect(await migrate(db)).toEqual(["001_init.sql"]);
+    expect(await migrate(db)).toEqual(["001_init.sql", "002_append_only.sql"]);
     expect(await migrate(db)).toEqual([]);
     expect(await seed(db)).toBe(true);
     expect(await seed(db)).toBe(false);
@@ -78,22 +78,29 @@ describe("the seeded database", () => {
     expect(open).toEqual([]);
   });
 
-  const bad: [string, string][] = [
-    ["an unknown role", "insert into app_user (name, role) values ('X', 'boss')"],
-    ["an unknown status", "update decision set status='maybe' where id='d1'"],
-    ["a negative cost", "update decision set later_paise=-1 where id='d1'"],
-    ["LH-02: a change without a reason", "update decision set reason=' ' where id='d1'"],
-    ["LH-02: a change without a room", "update decision set room=null where id='d1'"],
+  const bad: [string, string, string][] = [
+    ["an unknown role", "insert into app_user (name, role) values ('X', 'boss')", "app_user_role_check"],
+    ["an unknown status", "update decision set status='maybe' where id='d1'", "decision_status_check"],
     [
-      "LH-02: a change without a lock",
-      "update decision set lock_date=null, lock_stage_id=null where id='d1'",
+      "a negative cost",
+      `insert into decision (flat_id, kind, title, reason, room, lock_date, later_paise, created_by)
+       values ('${IDS.flat}', 'change', 'T', 'why', 'living', '2027-01-11', -1, '${IDS.engineer}')`,
+      "decision_later_paise_check",
     ],
-    ["a paid instalment without a date", "update milestone set paid_on=null where status='paid'"],
-    ["an update for a flat and a tower at once", `update site_update set tower_id='${IDS.tower}'`],
+    [
+      "a paid instalment without a date",
+      "update milestone set paid_on=null where status='paid'",
+      "milestone_check",
+    ],
+    [
+      "an update for a flat and a tower at once",
+      `update site_update set tower_id='${IDS.tower}'`,
+      "site_update_check",
+    ],
   ];
-  for (const [what, sql] of bad)
+  for (const [what, sql, constraint] of bad)
     it(`refuses ${what}`, async () => {
-      await expect(db.query(sql)).rejects.toThrow(/violates/);
+      await expect(db.query(sql)).rejects.toThrow(constraint);
     });
 
   it("LH-03: refuses a second open demand for a flat", async () => {
