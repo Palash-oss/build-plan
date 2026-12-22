@@ -21,8 +21,7 @@ const dateOf = (text: string) => {
   return day(t);
 };
 
-/** Fixed ids, so tests and the demo sign-in can name them. */
-export const IDS = {
+const NAMES = {
   developer: "dev-orbit",
   owner: "u-kale",
   neighbour: "u-joshi",
@@ -37,6 +36,17 @@ export const IDS = {
   neighbourFlat: "B-1201",
   otherFlat: "A-301",
 } as const;
+
+/**
+ * Ids in one copy of the sample project. Each demo visitor gets their own copy, whose ids all start
+ * with its code, so visitors never see or change each other's.
+ */
+export const idsOf = (copy: string) =>
+  Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, copy + v])) as Record<
+    keyof typeof NAMES,
+    string
+  >;
+export const IDS = idsOf("");
 
 /** The spec slots that lock (LH-05), by the stage they lock at. */
 const SLOT_LOCK: Record<string, string> = {
@@ -58,8 +68,9 @@ async function put(db: Db, table: string, row: Record<string, unknown>) {
   );
 }
 
-/** The sample project from the demo seed. Does nothing if it is already there. */
-export async function seed(db: Db): Promise<boolean> {
+/** One copy of the sample project from the demo seed. Does nothing if it is already there. */
+export async function seed(db: Db, copy = ""): Promise<boolean> {
+  const IDS = idsOf(copy);
   return db.tx(async (t) => {
     if ((await t.query("select 1 from project where id = $1", [IDS.project])).length) return false;
     await put(t, "developer", { id: IDS.developer, name: DEVELOPER });
@@ -106,7 +117,7 @@ export async function seed(db: Db): Promise<boolean> {
     await put(t, "assignment", { user_id: IDS.engineer, project_id: IDS.project, tower_id: IDS.tower });
     await put(t, "assignment", { user_id: IDS.architect, project_id: IDS.project });
 
-    const stageId = (i: number) => `s-${i + 1}`;
+    const stageId = (i: number) => `${copy}s-${i + 1}`;
     for (const [i, s] of STAGES.entries())
       await put(t, "stage", {
         id: stageId(i),
@@ -147,7 +158,7 @@ export async function seed(db: Db): Promise<boolean> {
         d.st === "open" ? TODAY_T - (i + 1) * 3_600_000 : lockDate(d.by)! - 7 * 86_400_000,
       ).toISOString();
       await put(t, "decision", {
-        id: d.id,
+        id: copy + d.id,
         flat_id: IDS.flat,
         kind: "change",
         room: d.room,
@@ -163,10 +174,10 @@ export async function seed(db: Db): Promise<boolean> {
         created_by: by,
         created_at: at,
       });
-      await put(t, "decision_event", { decision_id: d.id, actor_id: by, action: "raised", at });
+      await put(t, "decision_event", { decision_id: copy + d.id, actor_id: by, action: "raised", at });
       if (d.st !== "open")
         await put(t, "decision_event", {
-          decision_id: d.id,
+          decision_id: copy + d.id,
           actor_id: IDS.owner,
           action: d.st === "yes" ? "approved" : "declined",
           at: new Date(lockDate(d.by)!).toISOString(),

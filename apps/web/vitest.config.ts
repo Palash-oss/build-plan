@@ -7,5 +7,7 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts", "tests/server/**/*.test.ts"],
     environment: "node",
     testTimeout: 30000,
+    hookTimeout: 30000,
+    globalSetup: "tests/server/snapshot.ts",
   },
 });

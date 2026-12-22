@@ -3,6 +3,7 @@ import { fullDate, weekNumber } from "@/lib/demo/timeline";
 import { inr, lakh } from "@/lib/money";
 import { audit } from "./audit";
 import type { Db } from "./db";
+import { canSee } from "./scope";
 
 /** The section 3 rules (LH-01 to LH-05). Each write is one transaction that first locks the flat. */
 
@@ -46,7 +47,7 @@ type DecisionRow = {
   spec_value: string | null;
 };
 
-async function lockFlat(db: Db, id: string): Promise<Flat> {
+async function lockFlat(db: Db, actor: Actor, id: string): Promise<Flat> {
   const [f] = await db.query<Flat>(
     `select f.id, f.number, f.owner_id, f.tower_id, f.floor, t.project_id, d.name developer,
             p.week_one::text, p.fixed_today::text
@@ -55,15 +56,16 @@ async function lockFlat(db: Db, id: string): Promise<Flat> {
      where f.id = $1 for update of f`,
     [id],
   );
-  if (!f) throw new RuleError("missing", "No such flat.");
+  // The same answer for a flat that doesn't exist and one this person may not see.
+  if (!f || !(await canSee(db, actor, id))) throw new RuleError("missing", "No such flat.");
   return f;
 }
 
 /** Lock the decision's flat, then read the decision as it is now. */
-async function lockDecision(db: Db, id: string): Promise<[Flat, DecisionRow]> {
+async function lockDecision(db: Db, actor: Actor, id: string): Promise<[Flat, DecisionRow]> {
   const [d] = await db.query<{ flat_id: string }>("select flat_id from decision where id = $1", [id]);
   if (!d) throw new RuleError("missing", "No such decision.");
-  const flat = await lockFlat(db, d.flat_id);
+  const flat = await lockFlat(db, actor, d.flat_id);
   const [row] = await db.query<DecisionRow>("select *, lock_date::text from decision where id = $1", [id]);
   return [flat, row!];
 }
@@ -131,7 +133,7 @@ export type NewDecision = {
 export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
   db.tx(async (t) => {
     builderOnly(actor, ["engineer", "architect"], "raise a decision");
-    const flat = await lockFlat(t, d.flatId);
+    const flat = await lockFlat(t, actor, d.flatId);
     const no = (m: string) => new RuleError("LH-02", m);
     const [title, reason, room] = [d.title, d.reason, d.room].map((s) => (s ?? "").trim());
     if (!title) throw no("Say what needs deciding.");
@@ -196,7 +198,7 @@ export const raiseDemand = (
 ) =>
   db.tx(async (t) => {
     builderOnly(actor, ["engineer", "architect"], "raise a demand");
-    const flat = await lockFlat(t, d.flatId);
+    const flat = await lockFlat(t, actor, d.flatId);
     const ids = [...new Set(d.photoIds)];
     if (!ids.length) throw new RuleError("LH-03", "Add at least one photo of the finished stage.");
     if (d.stageComplete !== true) throw new RuleError("LH-03", "Confirm the stage is complete first.");
@@ -269,7 +271,7 @@ async function sign(
 /** LH-01, LH-04. Approve or decline a decision; release or turn down a demand. */
 export const decide = (db: Db, actor: Actor, d: { decisionId: string; ok: boolean; method: string }) =>
   db.tx(async (t) => {
-    const [flat, x] = await lockDecision(t, d.decisionId);
+    const [flat, x] = await lockDecision(t, actor, d.decisionId);
     const pay = x.kind === "demand";
     ownerOnly(flat, actor, pay ? "release a demand" : "decide");
     if (x.status !== "open") throw new RuleError("state", "This has already been decided.");
@@ -317,7 +319,7 @@ export const decide = (db: Db, actor: Actor, d: { decisionId: string; ok: boolea
 /** LH-04. Undo is a new event, and only until the choice locks. A released payment can't be undone. */
 export const undo = (db: Db, actor: Actor, d: { decisionId: string; method: string }) =>
   db.tx(async (t) => {
-    const [flat, x] = await lockDecision(t, d.decisionId);
+    const [flat, x] = await lockDecision(t, actor, d.decisionId);
     ownerOnly(flat, actor, "undo a decision");
     if (x.kind === "demand") throw new RuleError("state", "A payment can't be undone here.");
     if (x.status === "open") throw new RuleError("state", "This hasn't been decided yet.");
@@ -343,7 +345,7 @@ export const undo = (db: Db, actor: Actor, d: { decisionId: string; method: stri
 /** The owner asks a question on an open decision or demand. */
 export const ask = (db: Db, actor: Actor, d: { decisionId: string; question: string }) =>
   db.tx(async (t) => {
-    const [flat, x] = await lockDecision(t, d.decisionId);
+    const [flat, x] = await lockDecision(t, actor, d.decisionId);
     ownerOnly(flat, actor, "ask here");
     const q = d.question.trim();
     if (!q) throw new RuleError("input", "Write your question first.");
@@ -363,7 +365,7 @@ export const changeSpec = (db: Db, actor: Actor, d: { specItemId: string; value:
       d.specItemId,
     ]);
     if (!ref) throw new RuleError("missing", "No such specification.");
-    const flat = await lockFlat(t, ref.flat_id);
+    const flat = await lockFlat(t, actor, ref.flat_id);
     ownerOnly(flat, actor, "change the specification");
     const value = d.value.trim();
     if (!value) throw new RuleError("input", "Say what you'd like instead.");
