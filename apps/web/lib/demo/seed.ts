@@ -74,6 +74,8 @@ export type Decision = Sample<{
   st: DecisionState;
   at?: string;
   q?: string;
+  /** Links to the proof photos (they expire). */
+  photos?: string[];
 }>;
 
 export const DECISIONS: Decision[] = [
@@ -182,6 +184,8 @@ export type Update = Sample<{
   ver?: string;
   /** The photos' location didn't match the site. */
   unverified?: boolean;
+  /** Links to the photos (they expire). */
+  photos?: string[];
 }>;
 export const UPDATES: Update[] = [
   {

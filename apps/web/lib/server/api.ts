@@ -22,6 +22,8 @@ export const ACCESS = {
   "GET /api/flats/[id]/verify": ALL,
   "POST /api/flats/[id]/decisions": SITE,
   "POST /api/flats/[id]/demands": SITE,
+  "POST /api/flats/[id]/photos": SITE,
+  "GET /api/photos/[id]": "open",
   "POST /api/updates": ["engineer"],
   "POST /api/decisions/[id]/answer": ["owner"],
   "POST /api/decisions/[id]/undo": ["owner"],
@@ -102,7 +104,7 @@ export function route<K extends RouteKey>(
         if (!who.includes(actor.role)) return problem(403, "role", "Your role can't do this.");
       }
       let body: unknown;
-      if (req.method === "POST" && !req.headers.get("content-type")?.startsWith("multipart/")) {
+      if (req.method === "POST" && !key.endsWith("/photos")) {
         const text = await req.text();
         if (text.length > 100_000) return problem(413, "input", "Too long.");
         try {

@@ -1,4 +1,5 @@
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DECISIONS, DEMO_CODE, PAYMENTS, RECORDS, SPECS, UPDATES } from "@/lib/demo/seed";
@@ -11,6 +12,9 @@ import { seededDb } from "./open";
 
 vi.stubEnv("SESSION_SECRET", "test-only-".repeat(4));
 vi.stubEnv("DEMO", "1");
+const DATA = mkdtempSync(path.join(tmpdir(), "livehome-api-"));
+vi.stubEnv("DATA_DIR", DATA);
+const PHOTO = readFileSync(path.join(process.cwd(), "tests/server/fixtures/gps.jpg"));
 
 const API = path.join(process.cwd(), "app/api");
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -31,7 +35,10 @@ beforeAll(async () => {
     for (const m of ["GET", "POST", "PUT", "PATCH", "DELETE"]) if (mod[m]) handlers[`${m} ${url}`] = mod[m];
   }
 });
-afterAll(() => db.close());
+afterAll(async () => {
+  await db.close();
+  rmSync(DATA, { recursive: true });
+});
 beforeEach(async () => {
   const copy = `c${++copies}-`;
   await seed(db, copy);
@@ -45,7 +52,10 @@ async function call(who: Who, key: RouteKey, id = "", body?: unknown, headers: R
     new Request(`http://localhost${url.replace("[id]", id)}`, {
       method,
       headers: { host: "localhost", ...(who && { cookie: `lh-session=${makeToken(ids[who])}` }), ...headers },
-      ...(body !== undefined && { body: typeof body === "string" ? body : JSON.stringify(body) }),
+      ...(body !== undefined && {
+        body:
+          typeof body === "string" || body instanceof Uint8Array ? (body as BodyInit) : JSON.stringify(body),
+      }),
     }),
     (key.includes("[id]") ? { params: Promise.resolve({ id }) } : {}) as never,
   );
@@ -96,6 +106,8 @@ const GOOD: Record<RouteKey, () => Promise<[string, unknown?]> | [string, unknow
     ]);
     return [ids.flat, { photoIds: [], stageComplete: true }];
   },
+  "POST /api/flats/[id]/photos": () => [ids.flat, PHOTO],
+  "GET /api/photos/[id]": () => ["nope"],
   "POST /api/updates": () => [
     "",
     { flatId: ids.flat, stageId: seedId("s-3"), pct: 40, text: "Wiring done.", photoIds: [] },
@@ -123,6 +135,9 @@ const EXPECTED: Record<RouteKey, string[]> = {
   "GET /api/flats/[id]/verify": ["owner", "engineer", "architect", "admin"],
   "POST /api/flats/[id]/decisions": ["engineer", "architect"],
   "POST /api/flats/[id]/demands": ["engineer", "architect"],
+  "POST /api/flats/[id]/photos": ["engineer", "architect"],
+  // Nobody without a signed link; opening one is tested in photos.test.ts and below.
+  "GET /api/photos/[id]": [],
   "POST /api/updates": ["engineer"],
   "POST /api/decisions/[id]/answer": ["owner"],
   "POST /api/decisions/[id]/undo": ["owner"],
@@ -152,8 +167,9 @@ describe("every route and role", () => {
         const why = `${key} as ${p}: ${JSON.stringify(r.body)}`;
         if (!EXPECTED[key].includes(p)) {
           // Signed out 401; the wrong role 403; right role, someone else's flat 404.
-          const asOwner = p === "neighbour" && (ACCESS[key] as string[]).includes("owner");
-          expect(r.status, why).toBe(who === null ? 401 : asOwner ? 404 : 403);
+          const asOwner =
+            p === "neighbour" && ACCESS[key] !== "open" && (ACCESS[key] as string[]).includes("owner");
+          expect(r.status, why).toBe(who === null && ACCESS[key] !== "open" ? 401 : asOwner ? 404 : 403);
         } else if (key.endsWith("demands") && who === "architect") {
           // Allowed to ask, but has uploaded no proof.
           expect(r.status, why).toBe(422);
@@ -232,6 +248,24 @@ describe("what routes return", () => {
       audit: { ok: true, n: 2 },
       records: { ok: true, n: 6 },
     });
+  });
+
+  it("photos: upload, use as proof, and the owner's link opens it over the API", async () => {
+    const up = await call("engineer", "POST /api/flats/[id]/photos", ids.flat, PHOTO);
+    const demand = { photoIds: [up.body.id], stageComplete: true };
+    expect((await call("engineer", "POST /api/flats/[id]/demands", ids.flat, demand)).status).toBe(200);
+    const link = (await view()).decisions.find((d) => d.kind === "pay")!.photos![0]!;
+    const open = (url: string) =>
+      handlers["GET /api/photos/[id]"]!(new Request(`http://localhost${url}`), {
+        params: Promise.resolve({ id: up.body.id }),
+      });
+    expect([(await open(link)).status, (await open(link.replace("sig=", "sig=x"))).status]).toEqual([
+      200, 403,
+    ]);
+    const text = await call("engineer", "POST /api/flats/[id]/photos", ids.flat, "not a photo");
+    expect([text.status, text.body.message]).toEqual([400, "Use a JPEG, PNG or WebP photo."]);
+    const far = await call("engineer", "POST /api/flats/[id]/photos", ids.otherFlat, PHOTO);
+    expect(far.status).toBe(404);
   });
 
   it("marks only this person's notifications read", async () => {
