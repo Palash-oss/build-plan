@@ -28,6 +28,31 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  # The server tests again, on a real Postgres server (what Supabase runs) instead of PGlite.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Server tests on Postgres
+        run: npx vitest run tests/server
+        working-directory: apps/web
+        env:
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+
   # The Playwright projects, on a machine each. Together they are every project in playwright.config.ts.
   e2e:
     name: e2e ${{ matrix.name }}
@@ -70,8 +95,8 @@ jobs:
 
   # The one check main requires: green only when every job above is.
   check:
-    needs: [static, e2e]
+    needs: [static, postgres, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.static.result }}" = success && test "${{ needs.e2e.result }}" = success
+      - run: test "${{ needs.static.result }}" = success && test "${{ needs.postgres.result }}" = success && test "${{ needs.e2e.result }}" = success

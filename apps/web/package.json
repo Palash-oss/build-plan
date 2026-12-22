@@ -16,8 +16,10 @@
     "prebuild": "node scripts/sync-sample-renders.mjs"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "next": "15.5.31",
     "next-intl": "^4.17.4",
+    "postgres": "^4.3.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "three": "^0.187.0"
