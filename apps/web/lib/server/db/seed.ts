@@ -95,8 +95,18 @@ export async function seed(db: Db, copy = ""): Promise<boolean> {
     });
     await put(t, "tower", { id: IDS.tower, project_id: IDS.project, name: "B" });
     await put(t, "tower", { id: IDS.otherTower, project_id: IDS.project, name: "A" });
-    await put(t, "layout", { id: IDS.layout, name: "3 BHK", plan_json: JSON.stringify(threeBed) });
-    await put(t, "layout", { id: IDS.layout2, name: "2 BHK", plan_json: JSON.stringify(twoBed) });
+    await put(t, "layout", {
+      id: IDS.layout,
+      developer_id: IDS.developer,
+      name: "3 BHK",
+      plan_json: JSON.stringify(threeBed),
+    });
+    await put(t, "layout", {
+      id: IDS.layout2,
+      developer_id: IDS.developer,
+      name: "2 BHK",
+      plan_json: JSON.stringify(twoBed),
+    });
     const flats: [string, string, string, number, string][] = [
       [IDS.flat, IDS.tower, "1204", 12, IDS.owner],
       [IDS.neighbourFlat, IDS.tower, "1201", 12, IDS.neighbour],

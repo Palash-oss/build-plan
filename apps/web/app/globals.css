@@ -12,6 +12,7 @@
 @import "../styles/landing.css";
 @import "../styles/app.css";
 @import "../styles/screens.css";
+@import "../styles/admin.css";
 
 /* Tailwind theme values taken from the mockup's tokens. */
 @theme inline {

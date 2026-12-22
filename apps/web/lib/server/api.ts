@@ -3,13 +3,14 @@ import { DEMO_CODE } from "@/lib/demo/seed";
 import { getDb, type Db } from "./db";
 import { DEMO_METHOD, RuleError, type Actor, type ServerRole } from "./rules";
 import { canSee } from "./scope";
-import { actorOf } from "./session";
+import { actorOf, isWorker } from "./session";
 
 const ALL: ServerRole[] = ["owner", "engineer", "architect", "admin"];
 const SITE: ServerRole[] = ["engineer", "architect"];
 
 /**
- * Who may call what (section 2). "open" routes work without signing in. A route file that isn't listed
+ * Who may call what (section 2). "open" routes work without signing in; "worker" ones need the render
+ * worker's own secret, which no person has. A route file that isn't listed
  * here, or lists a role the tests don't expect, fails tests/server/api.test.ts.
  */
 export const ACCESS = {
@@ -33,7 +34,17 @@ export const ACCESS = {
   "POST /api/specs/[id]": ["owner"],
   "GET /api/notifications": ALL,
   "POST /api/notifications/read": ALL,
-} satisfies Record<string, "open" | ServerRole[]>;
+  "GET /api/layouts": ["admin"],
+  "POST /api/layouts": ["admin"],
+  "GET /api/layouts/[id]": ["admin"],
+  "POST /api/layouts/[id]": ["admin"],
+  "POST /api/layouts/[id]/renders": ["admin"],
+  "POST /api/render-jobs/[id]/retry": ["admin"],
+  "GET /api/renders/[id]": "open",
+  "POST /api/worker/claim": "worker",
+  "POST /api/worker/jobs/[id]/result": "worker",
+  "POST /api/worker/jobs/[id]/failure": "worker",
+} satisfies Record<string, "open" | "worker" | ServerRole[]>;
 export type RouteKey = keyof typeof ACCESS;
 
 const STATUS: Record<RuleError["rule"], number> = {
@@ -86,10 +97,26 @@ export function signingMethod(code: string | undefined): string {
 type Ctx = { params: Promise<Record<string, string>> };
 type Call<A> = { db: Db; actor: A; body: unknown; id: string; req: Request };
 
+/** Routes whose body is a file, not JSON. */
+const RAW = /\/(photos|result)$/;
+
+/** The file in a request's body. Counted while reading, so a wrong or missing length can't fill the memory. */
+export async function fileFrom(req: Request, max: number, tooLarge: string): Promise<Buffer> {
+  if (Number(req.headers.get("content-length") ?? 0) > max) throw new RuleError("input", tooLarge);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of (req.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    size += part.length;
+    if (size > max) throw new RuleError("input", tooLarge);
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
 /** Wrap a handler with the checks every route needs. What it returns is sent as JSON. */
 export function route<K extends RouteKey>(
   key: K,
-  handle: (c: Call<(typeof ACCESS)[K] extends "open" ? Actor | null : Actor>) => Promise<unknown>,
+  handle: (c: Call<(typeof ACCESS)[K] extends "open" | "worker" ? Actor | null : Actor>) => Promise<unknown>,
 ) {
   return async (req: Request, ctx: Ctx): Promise<Response> => {
     try {
@@ -99,15 +126,16 @@ export function route<K extends RouteKey>(
         const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? new URL(req.url).host;
         if (origin && URL.parse(origin)?.host !== host) return problem(403, "role", "Wrong origin.");
       }
+      const who = ACCESS[key] as "open" | "worker" | ServerRole[];
+      if (who === "worker" && !isWorker(req)) return problem(401, "role", "Not the render worker.");
       const db = await getDb();
       const actor = await actorOf(db, req);
-      const who = ACCESS[key] as "open" | ServerRole[];
-      if (who !== "open") {
+      if (Array.isArray(who)) {
         if (!actor) return problem(401, "role", "Sign in first.");
         if (!who.includes(actor.role)) return problem(403, "role", "Your role can't do this.");
       }
       let body: unknown;
-      if (req.method === "POST" && !key.endsWith("/photos")) {
+      if (req.method === "POST" && !RAW.test(key)) {
         const text = await req.text();
         if (text.length > 100_000) return problem(413, "input", "Too long.");
         try {

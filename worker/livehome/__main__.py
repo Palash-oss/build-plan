@@ -1,4 +1,5 @@
-"""python -m livehome render --plan plan.json --view cutaway --out cutaway.png"""
+"""python -m livehome render --plan plan.json --view cutaway --out cutaway.png
+python -m livehome work --url http://host.docker.internal:3000"""
 
 import argparse
 import json
@@ -20,7 +21,17 @@ def main():
     r.add_argument("--samples", type=int)
     r.add_argument("--device", choices=("auto", "cpu", "gpu"), default="auto")
     r.add_argument("--out", type=Path, required=True, help="PNG; its meta is written next to it as .json")
+    w = sub.add_parser("work", help="take jobs from the app's queue; needs RENDER_SECRET")
+    w.add_argument("--url", required=True, help="the app, for example http://host.docker.internal:3000")
+    w.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    w.add_argument("--samples", help="lower quality, for a quick try")
+    w.add_argument("--device", choices=("auto", "cpu", "gpu"), default="auto")
     a = ap.parse_args()
+    if a.cmd == "work":
+        from .work import work
+
+        extra = ["--device", a.device, *(["--samples", a.samples] if a.samples else [])]
+        return work(a.url, a.once, extra)
 
     kind, _, room = a.view.partition(":")
     plan = json.loads(a.plan.read_text(encoding="utf-8"))

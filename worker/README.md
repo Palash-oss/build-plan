@@ -21,12 +21,28 @@ Add `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all` to use an NVIDIA card.
 
 Next to each image is a `.json` with its size and, for a cutaway, where each room's pin goes.
 
+## Working through the queue
+
+Saving a layout in the app, or pressing "Start the renders" on `/admin`, queues its images. `work` takes them one at a
+time, renders them and hands them in. It talks to the app only over HTTP and signs in with `RENDER_SECRET`, a random text
+of at least 32 characters that the app needs too (`openssl rand -hex 32`, kept in `apps/web/.env.local`, never committed).
+
+```sh
+export RENDER_SECRET=...   # the same value as in apps/web/.env.local
+docker run --rm --gpus all -e NVIDIA_DRIVER_CAPABILITIES=all -e RENDER_SECRET \
+  livehome-render work --url http://host.docker.internal:3000
+```
+
+`--once` stops when the queue is empty. `--samples 32` makes quick, rough images. If a worker stops halfway, its job is
+offered again after 45 minutes; a job that fails three times is marked failed, and `/admin` says why and can retry it.
+
 ```text
 livehome/walls.py      walls, slab and openings from the rooms; plain Python
 livehome/scene.py      the building, daylight and city
 livehome/furniture.py  one function per item a plan can name
 livehome/site.py       the flat while it is being built
 livehome/render.py     cameras, settings, output
+livehome/work.py       the queue: claim, render, hand in
 ```
 
 ## Tests

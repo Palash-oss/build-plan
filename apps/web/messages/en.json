@@ -885,5 +885,39 @@
   "ui": {
     "undo": "Undo",
     "close": "Close"
+  },
+  "admin": {
+    "h1": "Layouts and renders",
+    "lede": "Each layout is rendered from its plan. Saving a new plan renders it again.",
+    "back": "Back to the app",
+    "locked": "Only the developer’s admin can open this page.",
+    "enter": "Open as the developer’s admin",
+    "layouts": "Layouts",
+    "images": "Images",
+    "none": "No images yet. Start the renders, then run the render worker.",
+    "start": "Start the renders",
+    "again": "Render again",
+    "queued": "Renders queued.",
+    "queue": "Render queue",
+    "progress": "{done} of {of} done",
+    "retry": "Try again",
+    "problem": "That didn’t work. Nothing was changed; try again.",
+    "render": "{state} · render",
+    "sample": "Sample layouts. Every image here is a render, not a photo.",
+    "kind": {
+      "cutaway": "Cutaway",
+      "still": "View of {room}",
+      "pano": "360° view of {room}"
+    },
+    "state": {
+      "finished": "finished",
+      "site": "on site"
+    },
+    "status": {
+      "queued": "Waiting",
+      "running": "Rendering",
+      "done": "Done",
+      "failed": "Failed"
+    }
   }
 }

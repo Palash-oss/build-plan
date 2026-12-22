@@ -13,16 +13,19 @@ const DAYS = 30;
  * The key that signs sessions and photo links: SESSION_SECRET, or for local use a random one kept in
  * the data folder. There is no built-in default, and a real database always needs SESSION_SECRET.
  */
-let local: string | undefined;
-function secret(): string {
-  const s = process.env.SESSION_SECRET;
+const local: Record<string, string> = {};
+function secret(name: "SESSION_SECRET" | "RENDER_SECRET" = "SESSION_SECRET"): string {
+  const s = process.env[name];
   if (s) {
-    if (s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters.");
+    if (s.length < 32) throw new Error(`${name} must be at least 32 characters.`);
     return s;
   }
-  if (process.env.DATABASE_URL) throw new Error("Set SESSION_SECRET when DATABASE_URL is set.");
-  return (local ??= (() => {
-    const file = path.join(process.env.DATA_DIR ?? path.join(process.cwd(), ".data"), "session-secret");
+  if (process.env.DATABASE_URL) throw new Error(`Set ${name} when DATABASE_URL is set.`);
+  return (local[name] ??= (() => {
+    const file = path.join(
+      process.env.DATA_DIR ?? path.join(process.cwd(), ".data"),
+      name.toLowerCase().replace("_", "-"),
+    );
     mkdirSync(path.dirname(file), { recursive: true });
     try {
       writeFileSync(file, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
@@ -31,6 +34,14 @@ function secret(): string {
     }
     return readFileSync(file, "utf8");
   })());
+}
+
+/** True for the render worker, which signs in with RENDER_SECRET instead of a person's session. */
+export function isWorker(req: Request) {
+  const [a, b] = [`Bearer ${secret("RENDER_SECRET")}`, req.headers.get("authorization") ?? ""].map((t) =>
+    createHmac("sha256", "compare").update(t).digest(),
+  );
+  return timingSafeEqual(a!, b!);
 }
 
 /** Signature over a purpose and a text, so a signature made for one thing never works for another. */

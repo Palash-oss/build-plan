@@ -37,7 +37,7 @@ describe("session tokens", () => {
     for (const bad of [
       `${other}.${exp}.${sig}`,
       `${id}.${Number(exp) + 1}.${sig}`,
-      `${id}.${exp}.${sig.slice(0, -2)}AA`,
+      `${id}.${exp}.${sig[0] === "A" ? "B" : "A"}${sig.slice(1)}`,
       `${id}.${exp}.${signature("photo", `${id}.${exp}`)}`,
       `${id}.${exp}`,
       `${id}.${exp}.${sig}.x`,
