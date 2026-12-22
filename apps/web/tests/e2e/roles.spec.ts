@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { menuHas, ROLE_COOKIE, VIEWS, type Role, type View } from "@/lib/nav";
 
 /**
- * Phase 2 gate: each role is offered only its own actions. (The demo lets anyone switch role; Phase 3
- * enforces the same rules on the server.)
+ * Each role is offered only its own actions. (The demo lets anyone switch role. The server enforces the
+ * same rules for every route and role: tests/server/api.test.ts.)
  */
 const as = (page: Page, role: Role) =>
   page.context().addCookies([{ name: ROLE_COOKIE, value: role, url: "http://localhost:3100" }]);
