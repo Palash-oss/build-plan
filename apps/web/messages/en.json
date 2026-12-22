@@ -720,6 +720,41 @@
       "backDefault": "Still a hairline gap at the corner.",
       "backGo": "Send back",
       "toastBack": "Sent back to the site team."
+    },
+    "docs": {
+      "h1": "Documents",
+      "lede": "Everything about flat 1204 in one place: agreement, approvals, receipts, loan papers and every signed change.",
+      "upload": "Upload a document",
+      "search": "Search documents",
+      "signed": "Signed",
+      "wait": "Not yet issued",
+      "view": "View",
+      "none": "No document matches.",
+      "count": "{n, plural, one {# document} other {# documents}}",
+      "toastUp": "Uploaded. Both sides can see it.",
+      "dev": "Orbit Developers",
+      "site": "Skyline Residences, Baner, Pune",
+      "flat": "Flat 1204, Tower B, 3 BHK, 104.6 m² carpet area. Allottee: {owner}.",
+      "sig": "Signed electronically. Record kept in Signed records.",
+      "preview": "Sample preview. Real documents open as PDF.",
+      "print": "Print",
+      "done": "Done"
+    },
+    "messages": {
+      "h1": "WhatsApp alerts",
+      "ledeOwner": "Most buyers never open email. Every decision, update and demand also arrives on WhatsApp, with a link back here.",
+      "ledeBuilder": "Owners’ questions, approvals and snags arrive on WhatsApp too.",
+      "optIn": "Send me WhatsApp alerts",
+      "signal": "4G",
+      "avatar": "L",
+      "business": "Business account",
+      "open": "Open in {app}",
+      "off": "WhatsApp alerts are off.",
+      "how": "How it works",
+      "templates": "Messages use approved WhatsApp Business templates. Replies like “approve” still ask for the code in the app, so nothing is signed from a chat.",
+      "stop": "Opt out any time here or by replying STOP.",
+      "demo": "Demo: these messages are shown here, not sent.",
+      "chat": "Messages from {app}"
     }
   },
   "ui": {

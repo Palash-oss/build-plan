@@ -17,6 +17,8 @@ export type DemoState = {
   whatsapp: (seed.WhatsApp & { fresh?: boolean })[];
   records: seed.SignedRecord[];
   snags: seed.Snag[];
+  /** Documents uploaded in the demo, by either side. */
+  uploads: seed.Upload[];
   channels: seed.Channels;
   /** Payment stages whose bank demand letter has been sent. */
   letters: string[];
@@ -33,6 +35,7 @@ export const initialState = (): DemoState =>
     whatsapp: seed.WHATSAPP,
     records: seed.RECORDS,
     snags: seed.SNAGS,
+    uploads: [] as seed.Upload[],
     channels: seed.CHANNELS,
     letters: [] as string[],
     studio: { versions: VERSIONS, from: 3, draft: VERSIONS[2]!.cfg },
@@ -84,6 +87,8 @@ export type Action =
   | { type: "snagFixed"; role: Role; id: number; fix: string; time: string }
   | { type: "snagClose"; role: Role; id: number; time: string }
   | { type: "snagBack"; role: Role; id: number; why: string; time: string }
+  /** Either side uploads documents to the flat; the other side is told. */
+  | { type: "upload"; role: Role; files: { n: string; kb: number }[]; time: string }
   | { type: "reset" };
 
 export type SnagInput = Pick<seed.Snag, "room" | "t" | "sev" | "x" | "y" | "ph">;
@@ -413,6 +418,19 @@ export function reduce(s: DemoState, a: Action): DemoState {
     case "snagClose":
     case "snagBack":
       return snag(s, a);
+    case "upload": {
+      if (!a.files.length) return s;
+      const ups = a.files.map((f) => ({ sample: true as const, n: f.n, kb: f.kb, at: TODAY, by: a.role }));
+      const who = a.role === "owner" ? seed.PEOPLE.owner : firstName(seed.PEOPLE.engineer);
+      const n = a.files.length;
+      return notify(
+        { ...s, uploads: [...s.uploads, ...ups] },
+        a.role === "owner" ? "builder" : "owner",
+        `${who} added ${n} document${n > 1 ? "s" : ""} to flat 1204.`,
+        "docs",
+        a.time,
+      );
+    }
     case "read":
       return {
         ...s,
@@ -543,3 +561,34 @@ export function raiseProblems(d: RaiseInput): RaiseProblem[] {
   else if (t <= TODAY_T) out.push("past");
   return out;
 }
+
+export type DocRow = { n: string; cat: string; meta: string; st: seed.DocState };
+
+/**
+ * Documents for the flat (the mockup's docList): the papers, uploads, receipts for every paid
+ * instalment, every design version and every signed record, so nothing has to be filed by hand.
+ */
+export function docList(s: DemoState, role: Role): DocRow[] {
+  const by = (r: Role) =>
+    r === role
+      ? "Uploaded by you"
+      : `Uploaded by ${r === "owner" ? seed.PEOPLE.owner : firstName(seed.PEOPLE.engineer)}`;
+  return [
+    ...seed.DOCS.map(({ n, cat, meta, st }) => ({ n, cat, meta, st })),
+    ...s.uploads.map((u) => ({ n: u.n, cat: by(u.by), meta: `${u.at}, ${u.kb} KB`, st: "ok" as const })),
+    ...receipts(s),
+    ...s.studio.versions.map((v) => ({
+      n: `Design version ${v.n}`,
+      cat: "Design",
+      meta: `${v.by}, ${v.at}`,
+      st: v.st === "agreed" ? ("signed" as const) : ("ok" as const),
+    })),
+    ...s.records.map((r) => ({ n: r.what, cat: "Signed records", meta: r.at, st: "signed" as const })),
+  ];
+}
+
+/** Search across name, group and detail, as the mockup does. */
+export const searchDocs = (docs: DocRow[], q: string) => {
+  const k = q.trim().toLowerCase();
+  return k ? docs.filter((d) => (d.n + d.cat + d.meta).toLowerCase().includes(k)) : docs;
+};
