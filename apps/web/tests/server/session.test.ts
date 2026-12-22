@@ -2,7 +2,15 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import type { Db } from "@/lib/server/db";
 import { IDS, idsOf } from "@/lib/server/db/seed";
 import { canSee, flatsOf } from "@/lib/server/scope";
-import { actorOf, demoSignIn, makeToken, readToken, sessionCookie, signature } from "@/lib/server/session";
+import {
+  actorOf,
+  copyOf,
+  demoSignIn,
+  makeToken,
+  readToken,
+  sessionCookie,
+  signature,
+} from "@/lib/server/session";
 import type { ServerRole } from "@/lib/server/rules";
 import { seededDb } from "./open";
 
@@ -75,6 +83,12 @@ describe("demo sign-in", () => {
     expect(engineerA).toMatchObject({ role: "engineer", name: "Vikram" });
     expect(await canSee(db, ownerA, idsOf(a.copy).flat)).toBe(true);
     expect(await canSee(db, engineerA, idsOf(a.copy).flat)).toBe(true);
+    // Switching role keeps the copy.
+    expect([copyOf(ownerA), copyOf(engineerA), copyOf({ id: IDS.owner })]).toEqual([
+      a.copy,
+      a.copy,
+      undefined,
+    ]);
     for (const flat of [idsOf(b.copy).flat, IDS.flat])
       for (const who of [ownerA, engineerA]) expect(await canSee(db, who, flat)).toBe(false);
   });

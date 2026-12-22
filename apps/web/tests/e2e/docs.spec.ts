@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { initialState, reduce } from "@/lib/demo/state";
+import { withDemand } from "../support/demand";
 
 const group = (page: Page, name: string) =>
   page.locator(".dgrp", { has: page.getByRole("heading", { name, exact: true }) });
@@ -43,10 +43,7 @@ test("documents are grouped, and search filters them", async ({ page }) => {
 test("releasing an instalment in Payments files its receipt and signed record in Documents", async ({
   page,
 }) => {
-  const s = reduce(initialState(), { type: "demand", photos: 3, time: "10:00", id: "p1" });
-  await page.addInitScript((json) => {
-    if (!sessionStorage.getItem("lh-demo-v1")) sessionStorage.setItem("lh-demo-v1", json);
-  }, JSON.stringify(s));
+  await withDemand(page);
   await page.goto("/docs");
   await expect(page.getByText("Receipt: Plaster")).toHaveCount(0);
 

@@ -5,7 +5,7 @@ import { useRole } from "@/components/app/role";
 import { UpdateRow } from "@/components/app/UpdateRow";
 import { useToast } from "@/components/ui/Toast";
 import { STAGES } from "@/lib/demo/seed";
-import { clock, useDemo } from "@/lib/demo/store";
+import { useDemo, useProblem } from "@/lib/demo/store";
 import { WEEK } from "@/lib/demo/timeline";
 
 /** This week (mockup V['site-week']): the site engineer posts the week's update. */
@@ -14,26 +14,31 @@ export function SiteWeek() {
   const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
-  const { state, dispatch } = useDemo();
+  const { state, send } = useDemo();
+  const problem = useProblem();
+  const [busy, setBusy] = useState(false);
   const [pct, setPct] = useState(40);
   const waiting = state.decisions.filter((d) => d.st === "open");
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget.elements as unknown as {
       stage: HTMLSelectElement;
       text: HTMLTextAreaElement;
       photos: HTMLInputElement;
     };
-    dispatch({
+    if (busy) return;
+    setBusy(true);
+    const no = await send({
       type: "post",
       stage: f.stage.value,
       pct,
       text: f.text.value,
-      photos: f.photos.files?.length ?? 0,
-      time: clock(),
+      files: [...(f.photos.files ?? [])],
+      to: "flat",
     });
-    toast(t("toast"));
+    setBusy(false);
+    toast(no ? problem(no) : t("toast"));
   };
 
   return (
@@ -46,7 +51,7 @@ export function SiteWeek() {
       </div>
       <div className="grid">
         {role === "builder" && (
-          <form className="card" onSubmit={submit}>
+          <form className="card" onSubmit={(e) => void submit(e)}>
             <div className="hd">
               <h4>{t("form")}</h4>
             </div>
@@ -82,7 +87,7 @@ export function SiteWeek() {
                 {t("photos")}
                 <input className="in" type="file" name="photos" accept="image/*" multiple />
               </label>
-              <button className="btn pri" type="submit">
+              <button className="btn pri" type="submit" aria-disabled={busy}>
                 {t("post")}
               </button>
             </div>

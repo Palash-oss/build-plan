@@ -10,7 +10,7 @@ const one = async <T>(db: Db, sql: string, p: unknown[] = []) => (await db.query
 describe("migrations", () => {
   it("run from empty, once each; a second run and a second seed change nothing", async () => {
     const db = await emptyDb();
-    expect(await migrate(db)).toEqual(["001_init.sql", "002_append_only.sql"]);
+    expect(await migrate(db)).toEqual(["001_init.sql", "002_append_only.sql", "003_decision_source.sql"]);
     expect(await migrate(db)).toEqual([]);
     expect(await seed(db)).toBe(true);
     expect(await seed(db)).toBe(false);

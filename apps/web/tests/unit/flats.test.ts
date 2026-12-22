@@ -24,36 +24,6 @@ describe("sample flats", () => {
   });
 });
 
-describe("post from phone", () => {
-  const post = (stamp: "matched" | "off-site") =>
-    reduce(initialState(), {
-      type: "post",
-      stage: "Plaster",
-      pct: 10,
-      text: "Started.",
-      photos: 2,
-      time: "08:15",
-      stamp,
-    });
-
-  it("a post whose location matched is stamped", () => {
-    expect(post("matched").updates[0]).toMatchObject({
-      ver: "16 Dec, 08:15, location matched the site",
-      ph: 2,
-    });
-    expect(post("matched").updates[0]!.unverified).toBeUndefined();
-  });
-
-  it("a post from away from the site is marked not verified", () => {
-    const u = post("off-site").updates[0]!;
-    expect(u.unverified).toBe(true);
-    expect(u.ver).toBeUndefined();
-    expect(notificationsFor(post("off-site"), "owner")[0]!.t).toBe(
-      "Week 14 site update: Plaster, 10% with 2 photos.",
-    );
-  });
-});
-
 describe("All flats", () => {
   const live = () => {
     const s = initialState();

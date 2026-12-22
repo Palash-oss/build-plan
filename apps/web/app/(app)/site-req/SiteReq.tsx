@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
 import { raiseProblems, type RaiseProblem } from "@/lib/demo/state";
-import { clock, useDemo } from "@/lib/demo/store";
+import { useDemo, useProblem } from "@/lib/demo/store";
 import { TODAY, wk } from "@/lib/demo/timeline";
 import { rs } from "@/lib/money";
 import { SAMPLE_FLAT, type FlatRoomKey } from "@/lib/plans/flat";
@@ -18,11 +18,13 @@ export function SiteReq() {
   const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
-  const { state, dispatch } = useDemo();
+  const { state, send } = useDemo();
+  const problem = useProblem();
+  const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<RaiseProblem[]>([]);
   const all = state.decisions.filter((d) => d.kind !== "pay");
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const d = {
@@ -35,9 +37,11 @@ export function SiteReq() {
     };
     const p = raiseProblems(d);
     setProblems(p);
-    if (p.length) return;
-    dispatch({ type: "raise", d, id: `n${Date.now()}`, time: clock() });
-    toast(t("toast"));
+    if (p.length || busy) return;
+    setBusy(true);
+    const no = await send({ type: "raise", ...d });
+    setBusy(false);
+    toast(no ? problem(no) : t("toast"));
   };
   const err = (k: RaiseProblem) =>
     problems.includes(k) && (
@@ -56,7 +60,7 @@ export function SiteReq() {
       </div>
       <div className="grid">
         {role === "builder" && (
-          <form className="card" onSubmit={submit} noValidate>
+          <form className="card" onSubmit={(e) => void submit(e)} noValidate>
             <div className="hd">
               <h4>{t("form")}</h4>
             </div>
@@ -73,7 +77,13 @@ export function SiteReq() {
               </label>
               <label className="f">
                 {t("why")}
-                <textarea className="in" name="why" defaultValue={t("whyDefault")} />
+                <textarea
+                  className="in"
+                  name="why"
+                  defaultValue={t("whyDefault")}
+                  aria-invalid={problems.includes("why")}
+                />
+                {err("why")}
               </label>
               <div className="row" style={{ alignItems: "stretch" }}>
                 <label className="f" style={{ flex: 1 }}>
@@ -120,7 +130,7 @@ export function SiteReq() {
                   ))}
                 </select>
               </label>
-              <button className="btn pri" type="submit">
+              <button className="btn pri" type="submit" aria-disabled={busy}>
                 {t("send")}
               </button>
             </div>

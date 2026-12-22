@@ -1,6 +1,8 @@
 import { GENESIS, seal } from "@/lib/demo/chain";
-import { fullDate, weekNumber } from "@/lib/demo/timeline";
-import { inr, lakh } from "@/lib/money";
+import { dayMonth, fullDate, weekNumber } from "@/lib/demo/timeline";
+import { lakh } from "@/lib/money";
+import { roomName, type FlatRoomKey } from "@/lib/plans/flat";
+import { CATS, checks, type Cfg } from "@/lib/studio/catalogue";
 import { audit } from "./audit";
 import type { Db } from "./db";
 import { canSee } from "./scope";
@@ -10,10 +12,13 @@ import { canSee } from "./scope";
 export type ServerRole = "owner" | "engineer" | "architect" | "admin";
 export type Actor = { id: string; name: string; role: ServerRole };
 
+/** How a signature was made while there are no real one-time codes (Phase 8). */
+export const DEMO_METHOD = "Demo code";
+
 export class RuleError extends Error {
   constructor(
     /** The rule that said no, or what kind of problem it is. */
-    readonly rule: `LH-0${1 | 2 | 3 | 4 | 5 | 6}` | "role" | "input" | "missing" | "state",
+    readonly rule: `LH-0${1 | 2 | 3 | 4 | 5 | 6}` | "code" | "role" | "input" | "missing" | "state",
     message: string,
   ) {
     super(message);
@@ -200,7 +205,13 @@ export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
       lock_stage_id: d.lockStageId ?? null,
       lock_date: d.lockDate ?? null,
     });
-    await tell(t, [flat.owner_id], `Decision raised: ${title}.`, "decisions");
+    const [lock] = await t.query<{ week_from: number }>("select week_from from stage where id = $1", [
+      d.lockStageId,
+    ]);
+    const by = d.lockDate
+      ? Date.parse(d.lockDate)
+      : Date.parse(flat.week_one) + (lock!.week_from - 1) * 7 * 86_400_000;
+    await tell(t, [flat.owner_id], `Decision raised: ${title}. Decide by ${dayMonth(by)}.`, "decisions");
     return row!.id;
   });
 
@@ -325,8 +336,8 @@ export const decide = (db: Db, actor: Actor, d: { decisionId: string; ok: boolea
     await tell(
       t,
       [x.created_by, ...(await engineers(t, flat))],
-      `${actor.name} ${verb.toLowerCase()} “${x.title}”${amount ? `, ${inr(amount)}` : ""}.`,
-      pay ? "site-pay" : "records",
+      `${actor.name} ${verb.toLowerCase()} “${x.title}”. Signed with ${d.method === DEMO_METHOD ? "a demo code" : "OTP"}.`,
+      "records",
     );
   });
 
@@ -366,7 +377,12 @@ export const ask = (db: Db, actor: Actor, d: { decisionId: string; question: str
     if (x.status !== "open") throw new RuleError("state", "This has already been decided.");
     await event(t, flat, x.id, actor, "asked", q);
     await audit(t, flat.id, actor.id, "decision.asked", x.id, { question: q });
-    await tell(t, [x.created_by], `${actor.name} asked a question on “${x.title}”.`, "site-week");
+    await tell(
+      t,
+      [x.created_by, ...(await engineers(t, flat))],
+      `${actor.name} asked a question on “${x.title}”.`,
+      "site-week",
+    );
   });
 
 /**
@@ -402,7 +418,7 @@ export const changeSpec = (db: Db, actor: Actor, d: { specItemId: string; value:
       locked
         ? `${actor.name} asked for a locked change: ${s!.slot}, “${value}”. Raise a decision with the cost now and later.`
         : `${actor.name} changed ${s!.slot} to “${value}”.`,
-      locked ? "site-req" : "specs",
+      "site-req",
     );
     return locked ? "needs-decision" : "changed";
   });
@@ -482,4 +498,92 @@ export const postUpdate = (db: Db, actor: Actor, u: NewUpdate) =>
     const photos = ids.length ? `${ids.length} photo${ids.length > 1 ? "s" : ""}` : "no photos";
     await tell(t, owners, `Week ${week} site update: ${stage.name}, ${u.pct}% with ${photos}.`, "overview");
     return { id: row!.id, owners: owners.length };
+  });
+
+/** The owner asks for a change to a room's specification; the site team replies with a decision. */
+export const requestChange = (db: Db, actor: Actor, d: { flatId: string; room: string }) =>
+  db.tx(async (t) => {
+    const flat = await lockFlat(t, actor, d.flatId);
+    ownerOnly(flat, actor, "ask for a change");
+    const known = await t.query("select 1 from spec_item where flat_id = $1 and room = $2 limit 1", [
+      flat.id,
+      d.room,
+    ]);
+    if (!known.length) throw new RuleError("input", "That room has no specification.");
+    await audit(t, flat.id, actor.id, "spec.asked", d.room);
+    const room = roomName(d.room as FlatRoomKey).toLowerCase();
+    await tell(
+      t,
+      await engineers(t, flat),
+      `${actor.name} asked for a change to the ${room} specification. Reply with the cost now and later.`,
+      "site-req",
+    );
+  });
+
+/** A design as the studio sends it, or an error: every choice must be one the catalogue offers. */
+export function parseCfg(v: unknown): Cfg {
+  const bad = () => new RuleError("input", "That design isn't valid.");
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw bad();
+  const { items, ...rest } = v as Record<string, unknown>;
+  const toggles = CATS.filter((c) => c.type === "toggle").flatMap((c) => c.opts.map((o) => o[1]));
+  if (!Array.isArray(items) || !items.every((i) => toggles.includes(i as string))) throw bad();
+  for (const [k, name] of Object.entries(rest))
+    if (!CATS.find((c) => c.k === k && c.type !== "toggle")?.opts.some((o) => o[0] === name)) throw bad();
+  return v as Cfg;
+}
+
+/**
+ * LH-09: the site work in an agreed design becomes decisions, unless one already exists. The costs come
+ * from the catalogue here, never from the browser. Returns how many were added.
+ */
+export const raiseSiteWork = (db: Db, actor: Actor, d: { flatId: string; version: number; cfg: Cfg }) =>
+  db.tx(async (t) => {
+    builderOnly(actor, ["owner", "engineer"], "agree a design");
+    const flat = await lockFlat(t, actor, d.flatId);
+    if (!Number.isInteger(d.version) || d.version < 1) throw new RuleError("input", "Which version?");
+    const have = new Set(
+      (await t.query<{ title: string }>("select title from decision where flat_id = $1", [flat.id])).map(
+        (r) => r.title,
+      ),
+    );
+    const [plaster] = await t.query<{ id: string; day: string }>(
+      `select s.id, (p.week_one + (s.week_from - 1) * 7)::text "day" from stage s join project p on p.id = s.project_id
+       where s.project_id = $1 and s.name = 'Plaster'`,
+      [flat.project_id],
+    );
+    if (!plaster) throw new RuleError("state", "This project has no plaster stage.");
+    let added = 0;
+    for (const [text, now, later] of checks(d.cfg)) {
+      const title = text.replace(/\.$/, "");
+      if (have.has(title)) continue;
+      const room = /fridge|Dishwasher/.test(title) ? "kitchen" : "living";
+      const reason = "Comes from the agreed design. The site team needs this before plaster.";
+      const [row] = await t.query<{ id: string }>(
+        `insert into decision (flat_id, kind, room, title, reason, now_paise, later_paise, lock_stage_id, lock_date,
+                               created_by, created_at, source)
+         values ($1, 'change', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+        [
+          flat.id,
+          room,
+          title,
+          reason,
+          now,
+          later,
+          plaster.id,
+          plaster.day,
+          actor.id,
+          clock(flat),
+          `Design studio, version ${d.version}`,
+        ],
+      );
+      await event(t, flat, row!.id, actor, "raised");
+      await audit(t, flat.id, actor.id, "decision.raised", row!.id, {
+        title,
+        now_paise: now,
+        later_paise: later,
+        version: d.version,
+      });
+      added++;
+    }
+    return added;
   });

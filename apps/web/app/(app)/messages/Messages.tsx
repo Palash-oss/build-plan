@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRole } from "@/components/app/role";
 import { APP } from "@/config/app";
+import { whatsappFor } from "@/lib/demo/state";
 import { clock, useDemo } from "@/lib/demo/store";
 
 /**
@@ -16,10 +17,7 @@ export function Messages() {
   const { state, dispatch } = useDemo();
   const [time, setTime] = useState("");
   const on = state.channels[role].wa;
-  const ms = state.whatsapp
-    .filter((w) => w.to === role)
-    .slice(0, 8)
-    .reverse();
+  const ms = whatsappFor(state, role).slice(0, 8).reverse();
 
   // The phone's clock, after mount so the server's render never disagrees with the browser's.
   useEffect(() => setTime(clock()), []);

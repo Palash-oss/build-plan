@@ -8,12 +8,16 @@ import {
   ask,
   changeSpec,
   decide,
+  parseCfg,
   raiseDecision,
   raiseDemand,
+  raiseSiteWork,
+  requestChange,
   undo,
   type Actor,
   type NewDecision,
 } from "@/lib/server/rules";
+import { VERSIONS, type Cfg } from "@/lib/studio/catalogue";
 import { seededDb } from "./open";
 
 const owner: Actor = { id: IDS.owner, name: "S. Kale", role: "owner" };
@@ -83,9 +87,29 @@ describe("LH-01: only the flat's owner decides or releases", () => {
       signed_by: "S. Kale",
     });
     expect(await one("select text from notification where user_id = $1", [IDS.engineer])).toEqual({
-      text: "S. Kale approved “Add two power points on the TV wall”, ₹2,400.",
+      text: "S. Kale approved “Add two power points on the TV wall”. Signed with OTP.",
     });
     await expect(decide(db, owner, { decisionId: "d2", ok: false, method })).rejects.toEqual(broke("state"));
+  });
+
+  it("a decline is signed too, with the cost now", async () => {
+    await decide(db, owner, { decisionId: "d3", ok: false, method });
+    expect(await one("select what, amount_paise from signed_record where seq = 6")).toEqual({
+      what: "Declined: Anti-skid tiles in both bathrooms",
+      amount_paise: rs(18_500),
+    });
+  });
+
+  it("a question is kept on the decision and reaches whoever raised it and the site engineer", async () => {
+    await ask(db, owner, { decisionId: "d1", question: "  Does the duct fit?  " });
+    expect(await one("select text from decision_event where action = 'asked'")).toEqual({
+      text: "Does the duct fit?",
+    });
+    for (const who of [IDS.architect, IDS.engineer])
+      expect(await one("select text from notification where user_id = $1", [who])).toEqual({
+        text: "S. Kale asked a question on “Move the hob 30 cm to the left”.",
+      });
+    await expect(ask(db, owner, { decisionId: "d1", question: " " })).rejects.toEqual(broke("input"));
   });
 
   it("two answers at the same moment: exactly one counts", async () => {
@@ -123,7 +147,7 @@ describe("LH-02: a decision needs a reason, both costs, a lock and a room", () =
     await raiseDecision(db, engineer, { ...socket, nowPaise: 0, lockStageId: null });
     await raiseDecision(db, architect, { ...socket, lockDate: null });
     expect(await one("select text from notification where user_id = $1", [IDS.owner])).toEqual({
-      text: "Decision raised: Add a USB socket by the bed.",
+      text: "Decision raised: Add a USB socket by the bed. Decide by 11 Jan.",
     });
     for (const who of [owner, admin])
       await expect(raiseDecision(db, who, socket)).rejects.toEqual(broke("role"));
@@ -354,5 +378,62 @@ describe("LH-05: a specification locks when its stage starts", () => {
       await expect(changeSpec(db, who, { specItemId: id, value: "Red" })).rejects.toEqual(
         broke(who === neighbour ? "missing" : "LH-01"),
       );
+  });
+});
+
+describe("LH-09: an agreed design's site work becomes decisions, once", () => {
+  const { cfg } = VERSIONS[2]!;
+  const agree = (who = owner, c: Cfg = cfg) =>
+    raiseSiteWork(db, who, { flatId: IDS.flat, version: 3, cfg: c });
+
+  it("adds each item with the catalogue's costs, and none that already exists", async () => {
+    expect(await agree()).toBe(4);
+    expect(await agree(engineer)).toBe(0);
+    const added = await db.query(
+      "select title, source, room, now_paise, later_paise from decision where source is not null",
+    );
+    expect(added).toHaveLength(4);
+    expect(added).toContainEqual({
+      title: "Dishwasher needs a water inlet and drain under the counter",
+      source: "Design studio, version 3",
+      room: "kitchen",
+      now_paise: rs(3800),
+      later_paise: rs(15_000),
+    });
+  });
+
+  it("two people agreeing at the same moment add each item once", async () => {
+    expect((await Promise.all([agree(), agree(engineer)])).sort()).toEqual([0, 4]);
+  });
+
+  it("refuses other roles, other flats' owners, and designs the catalogue doesn't offer", async () => {
+    await expect(agree(architect)).rejects.toEqual(broke("role"));
+    await expect(agree(neighbour)).rejects.toEqual(broke("missing"));
+    expect(parseCfg(cfg)).toEqual(cfg);
+    for (const bad of [
+      null,
+      [],
+      {},
+      { ...cfg, tv: "200-inch" },
+      { ...cfg, x: "y" },
+      { ...cfg, items: ["moat"] },
+    ])
+      expect(() => parseCfg(bad), JSON.stringify(bad)).toThrow(/isn't valid/);
+  });
+});
+
+describe("asking for a change to a room", () => {
+  it("tells the site engineer; only for a room that has a specification", async () => {
+    await requestChange(db, owner, { flatId: IDS.flat, room: "kitchen" });
+    expect(await one("select text, link from notification where user_id = $1", [IDS.engineer])).toEqual({
+      text: "S. Kale asked for a change to the kitchen specification. Reply with the cost now and later.",
+      link: "site-req",
+    });
+    await expect(requestChange(db, owner, { flatId: IDS.flat, room: "moat" })).rejects.toEqual(
+      broke("input"),
+    );
+    await expect(requestChange(db, engineer, { flatId: IDS.flat, room: "kitchen" })).rejects.toEqual(
+      broke("LH-01"),
+    );
   });
 });

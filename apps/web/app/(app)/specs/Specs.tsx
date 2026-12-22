@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/Toast";
 import { SPECS } from "@/lib/demo/seed";
-import { clock, useDemo } from "@/lib/demo/store";
+import { useDemo, useProblem } from "@/lib/demo/store";
 import { hasTour, roomName, type FlatRoomKey } from "@/lib/plans/flat";
 
 /** Specifications (mockup V.specs): what goes into each room, with a change request per room. */
@@ -11,10 +11,11 @@ export function Specs() {
   const t = useTranslations("app.specs");
   const tApp = useTranslations("app");
   const toast = useToast();
-  const { dispatch } = useDemo();
-  const ask = (room: FlatRoomKey) => {
-    dispatch({ type: "change", room, time: clock() });
-    toast(t("toast", { room: roomName(room).toLowerCase() }));
+  const { send } = useDemo();
+  const problem = useProblem();
+  const ask = async (room: FlatRoomKey) => {
+    const no = await send({ type: "change", room });
+    toast(no ? problem(no) : t("toast", { room: roomName(room).toLowerCase() }));
   };
   return (
     <>
@@ -46,7 +47,7 @@ export function Specs() {
               </tbody>
             </table>
             <div className="bd" style={{ borderTop: "1px solid var(--line)" }}>
-              <button className="btn sm" type="button" onClick={() => ask(k)}>
+              <button className="btn sm" type="button" onClick={() => void ask(k)}>
                 {t("ask")}
               </button>
             </div>

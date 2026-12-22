@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DECISIONS, DEMO_CODE, PAYMENTS, RECORDS, SPECS, UPDATES } from "@/lib/demo/seed";
+import { VERSIONS } from "@/lib/studio/catalogue";
 import { ACCESS, type RouteKey } from "@/lib/server/api";
 import type { Db } from "@/lib/server/db";
 import { idsOf, seed } from "@/lib/server/db/seed";
@@ -108,6 +109,8 @@ const GOOD: Record<RouteKey, () => Promise<[string, unknown?]> | [string, unknow
   },
   "POST /api/flats/[id]/photos": () => [ids.flat, PHOTO],
   "GET /api/photos/[id]": () => ["nope"],
+  "POST /api/flats/[id]/spec-requests": () => [ids.flat, { room: "kitchen" }],
+  "POST /api/flats/[id]/site-work": () => [ids.flat, { version: 3, cfg: VERSIONS[2]!.cfg }],
   "POST /api/updates": () => [
     "",
     { flatId: ids.flat, stageId: seedId("s-3"), pct: 40, text: "Wiring done.", photoIds: [] },
@@ -138,6 +141,8 @@ const EXPECTED: Record<RouteKey, string[]> = {
   "POST /api/flats/[id]/photos": ["engineer", "architect"],
   // Nobody without a signed link; opening one is tested in photos.test.ts and below.
   "GET /api/photos/[id]": [],
+  "POST /api/flats/[id]/spec-requests": ["owner"],
+  "POST /api/flats/[id]/site-work": ["owner", "engineer"],
   "POST /api/updates": ["engineer"],
   "POST /api/decisions/[id]/answer": ["owner"],
   "POST /api/decisions/[id]/undo": ["owner"],
@@ -200,7 +205,6 @@ describe("what routes return", () => {
     expect(v.updates).toEqual(
       UPDATES.map((u) => ({
         ...u,
-        ...(u.ver && { ver: expect.stringMatching(/^16 Dec, .*matched the site$/) }),
       })),
     );
     expect(v.specs).toHaveLength(Object.values(SPECS.rooms).flat().length);
@@ -229,10 +233,34 @@ describe("what routes return", () => {
     expect(wrong.status).toBe(404);
   });
 
+  it("the location check shows on the update: stamped, or not verified", async () => {
+    const post = (onSite?: boolean) =>
+      call("engineer", "POST /api/updates", "", {
+        flatId: ids.flat,
+        stageId: seedId("s-3"),
+        pct: 50,
+        text: "  Conduits closed. ",
+        onSite,
+      });
+    await post(true);
+    const u = (await view()).updates[0]!;
+    expect(u).toMatchObject({
+      t: "Conduits closed.",
+      ver: expect.stringMatching(/^16 Dec, \d\d:\d\d, location matched/),
+    });
+    await post(undefined);
+    const plain = (await view()).updates.find((x) => x.pct === 50 && !x.ver)!;
+    expect(plain.unverified).toBeUndefined();
+    expect((await call("owner", "GET /api/notifications")).body.notifications[0]).toMatchObject({
+      text: "Week 14 site update: Electrical and plumbing, 50% with no photos.",
+      link: "overview",
+    });
+  });
+
   it("raise → approve → everyone sees it, signed, and both chains verify", async () => {
     const { id } = (await call("engineer", "POST /api/flats/[id]/decisions", ids.flat, NEW())).body;
     expect((await call("owner", "GET /api/notifications")).body.notifications[0]).toMatchObject({
-      text: "Decision raised: Add a USB socket.",
+      text: "Decision raised: Add a USB socket. Decide by 11 Jan.",
       unread: true,
     });
     expect((await view()).decisions.find((d) => d.id === id)).toMatchObject({

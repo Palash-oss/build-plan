@@ -1,11 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { photo } from "../support/photos";
 
 const phone = (page: Page) => page.locator(".phone");
-const photo = (name: string) => ({
-  name,
-  mimeType: "image/png",
-  buffer: Buffer.from("89504e470d0a1a0a", "hex"),
-});
 const role = (page: Page) => page.getByLabel("Viewing as");
 
 test("posting to the whole floor reaches every buyer on it, stamped on site", async ({ page }) => {

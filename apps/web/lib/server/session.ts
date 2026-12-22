@@ -83,6 +83,12 @@ export async function actorOf(db: Db, req: Request): Promise<Actor | null> {
 /** A demo copy's code: long and random, because knowing it is all it takes to join. */
 const CODE = /^[a-f0-9]{24}-$/;
 
+/** The demo copy a signed-in sample person belongs to, so switching role stays in it. */
+export const copyOf = (actor: Pick<Actor, "id"> | null) => {
+  const code = actor?.id.slice(0, 25);
+  return code && CODE.test(code) ? code : undefined;
+};
+
 /**
  * Demo sign-in (DEMO only; phone codes are Phase 8): as one of the sample people, in a new copy of the
  * sample project or in the one `copy` names.

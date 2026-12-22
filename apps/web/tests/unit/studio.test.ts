@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialState, incomingVersion, notificationsFor, openDecisions, reduce } from "@/lib/demo/state";
+import { initialState, incomingVersion, notificationsFor, reduce, siteWorkFrom } from "@/lib/demo/state";
 import { BASE, checks, diff, itemOn, pick, price, signed, VERSIONS } from "@/lib/studio/catalogue";
 import { rs } from "@/lib/money";
 
@@ -80,26 +80,13 @@ describe("studio versions", () => {
     expect(s.studio.draft).toEqual(VERSIONS[2]!.cfg);
   });
 
-  it("accepting agrees the version, adds its site work to Decisions once, and tells the sender", () => {
+  it("accepting agrees the version and tells the sender; its site work goes to the server", () => {
     const s0 = initialState();
-    const open0 = openDecisions(s0).length;
+    // What Decisions will gain (the server works it out again itself: LH-09 in rules.test.ts).
+    expect(siteWorkFrom(s0, incomingVersion(s0, "owner")!)).toHaveLength(4);
     const s = reduce(s0, { type: "studioAccept", role: "owner", time: "11:10" });
     expect(s.studio.versions.map((v) => v.st)).toEqual(["agreed", "saved", "agreed"]);
-    const added = s.decisions.filter((d) => d.from === "Design studio, version 3");
-    expect(added.map((d) => d.title)).toEqual([
-      "Dishwasher needs a water inlet and drain under the counter",
-      "Split AC needs a 16 A point and a drain pipe in the wall",
-      "Ceiling fan needs a hook box cast into the slab",
-      "Dining pendants need two ceiling points over the table",
-    ]);
-    expect(added[0]).toMatchObject({
-      room: "kitchen",
-      now: rs(3800),
-      later: rs(15000),
-      by: "Before plaster, 11 Jan",
-      st: "open",
-    });
-    expect(openDecisions(s).length).toBe(open0 + 4);
+    expect(s.decisions).toEqual(s0.decisions);
     expect(notificationsFor(s, "builder")[0]!.t).toBe("S. Kale accepted version 3.");
     // Nothing is waiting any more, so accepting again changes nothing.
     expect(reduce(s, { type: "studioAccept", role: "owner", time: "11:11" })).toBe(s);

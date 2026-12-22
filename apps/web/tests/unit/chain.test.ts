@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkChain, GENESIS, recordBody, seal, sha256 } from "@/lib/demo/chain";
 import { RECORDS, type SignedRecord } from "@/lib/demo/seed";
-import { initialState, nextToSeal, reduce } from "@/lib/demo/state";
 
 const copy = () => structuredClone(RECORDS);
 
@@ -59,17 +58,10 @@ describe("signed records chain", () => {
     expect(await checkChain(recs)).toEqual({ ok: false, n: 5, at: 4 });
   });
 
-  it("a newly signed record is sealed onto the end of the chain", async () => {
-    let s = reduce(initialState(), { type: "decide", id: "d2", ok: true, time: "10:15" });
-    expect(nextToSeal(s)).toBe(5);
-    const link = await seal(s.records[5]!, s.records[4]);
+  it("a new record is linked onto the end of the chain", async () => {
+    const r = { sample: true as const, what: "New", amount: 100, by: "S. Kale", method: "OTP", at: "16 Dec" };
+    const link = await seal(r, RECORDS[4]);
     expect(link.prev).toBe(RECORDS[4]!.hash);
-    s = reduce(s, { type: "seal", index: 5, ...link });
-    expect(nextToSeal(s)).toBeNull();
-    expect(await checkChain(s.records)).toEqual({ ok: true, n: 6 });
-    // A second seal for the same record, or one with the wrong link, changes nothing.
-    expect(reduce(s, { type: "seal", index: 5, prev: link.prev, hash: "x" })).toBe(s);
-    const t = reduce(initialState(), { type: "decide", id: "d2", ok: true, time: "10:15" });
-    expect(reduce(t, { type: "seal", index: 5, prev: "wrong", hash: "x" })).toBe(t);
+    expect(await checkChain([...RECORDS, { ...r, ...link }])).toEqual({ ok: true, n: 6 });
   });
 });

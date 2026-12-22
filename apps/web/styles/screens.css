@@ -1357,3 +1357,24 @@ th.r {
     transform: rotate(360deg);
   }
 }
+
+/* site photos on a demand or an update */
+.phs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  grid-column: 1 / -1;
+}
+.phs a {
+  display: block;
+  border-radius: 6px;
+}
+.phs img {
+  display: block;
+  width: 88px;
+  height: 66px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

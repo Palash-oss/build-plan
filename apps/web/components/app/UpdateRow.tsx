@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { Photos } from "@/components/app/Photos";
 import type { Update } from "@/lib/demo/seed";
 import { wk } from "@/lib/demo/timeline";
 
@@ -31,6 +32,7 @@ export function UpdateRow({ u }: { u: Update }) {
             </>
           )}
         </div>
+        {u.photos && <Photos links={u.photos} />}
       </div>
     </div>
   );

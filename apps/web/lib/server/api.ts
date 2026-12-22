@@ -1,7 +1,7 @@
 import { demoMode } from "@/config/app";
 import { DEMO_CODE } from "@/lib/demo/seed";
 import { getDb, type Db } from "./db";
-import { RuleError, type Actor, type ServerRole } from "./rules";
+import { DEMO_METHOD, RuleError, type Actor, type ServerRole } from "./rules";
 import { canSee } from "./scope";
 import { actorOf } from "./session";
 
@@ -23,6 +23,8 @@ export const ACCESS = {
   "POST /api/flats/[id]/decisions": SITE,
   "POST /api/flats/[id]/demands": SITE,
   "POST /api/flats/[id]/photos": SITE,
+  "POST /api/flats/[id]/spec-requests": ["owner"],
+  "POST /api/flats/[id]/site-work": ["owner", "engineer"],
   "GET /api/photos/[id]": "open",
   "POST /api/updates": ["engineer"],
   "POST /api/decisions/[id]/answer": ["owner"],
@@ -39,6 +41,7 @@ const STATUS: Record<RuleError["rule"], number> = {
   role: 403,
   "LH-01": 403,
   input: 400,
+  code: 400,
   state: 409,
   "LH-02": 422,
   "LH-03": 422,
@@ -75,8 +78,8 @@ export function fields<S extends Record<string, keyof Kinds>>(body: unknown, sha
 /** The one-time code behind a signature. Demo only: real codes by SMS and WhatsApp are Phase 8. */
 export function signingMethod(code: string | undefined): string {
   if (!demoMode()) throw new RuleError("state", "Signing codes aren't available yet.");
-  if (code !== DEMO_CODE) throw new RuleError("input", "That code isn't right.");
-  return "Demo code";
+  if (code !== DEMO_CODE) throw new RuleError("code", "That code isn't right.");
+  return DEMO_METHOD;
 }
 
 /** Next passes no params at all to a route without a [segment], whatever its types say. */

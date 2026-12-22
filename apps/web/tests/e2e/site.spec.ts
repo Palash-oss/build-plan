@@ -1,14 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { photo } from "../support/photos";
 
 const role = (page: Page) => page.getByLabel("Viewing as");
 const menuLink = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "App" }).getByRole("link", { name: new RegExp(`^${name}`) });
 const bell = (page: Page) => page.getByRole("button", { name: /^Notifications, \d+ unread$/ });
-const photo = (name: string) => ({
-  name,
-  mimeType: "image/png",
-  buffer: Buffer.from("89504e470d0a1a0a", "hex"),
-});
 
 test("journey: the engineer raises a decision; the owner sees it in Decisions and the bell", async ({
   page,
