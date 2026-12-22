@@ -150,5 +150,8 @@ export function slideNav(nav: HTMLElement, prev: NavBox | null, reduce = prefers
     const left = box.x - (nav.clientWidth - box.w) / 2;
     nav.scrollTo({ left: Math.max(0, left), behavior: reduce || !prev ? "auto" : "smooth" });
   }
+  // Short windows: the sidebar menu scrolls up and down. Only move it when the item is out of sight.
+  if (box.y < nav.scrollTop || box.y + box.h > nav.scrollTop + nav.clientHeight)
+    nav.scrollTo({ top: Math.max(0, box.y - (nav.clientHeight - box.h) / 2), behavior: "auto" });
   return box;
 }

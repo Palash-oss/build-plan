@@ -51,7 +51,7 @@ export type Action =
   | { type: "decide"; id: string; ok: boolean; time: string }
   /** Store the chain link for a new record (the store hashes it right after it's added). */
   | { type: "seal"; index: number; prev: string; hash: string }
-  /** Developer raises the demand for the next instalment, with this many site photos as proof. */
+  /** Developer raises the demand for the next instalment, with this many site photos as proof (at least 1). */
   | { type: "demand"; photos: number; time: string; id: string }
   /** The bank demand letter for the next instalment is sent. */
   | { type: "letter"; time: string }
@@ -196,6 +196,7 @@ function decide(s: DemoState, id: string, ok: boolean, time: string): DemoState 
   const x = s.decisions.find((d) => d.id === id);
   if (!x || x.st !== "open") return s;
   const pay = x.kind === "pay";
+  if (pay && ok && !hasProof(x)) return s;
   const decisions = s.decisions.map((d) =>
     d.id === id
       ? {
@@ -250,8 +251,8 @@ export function reduce(s: DemoState, a: Action): DemoState {
     }
     case "demand": {
       const nx = s.payments.find((p) => p.s === "next");
-      if (!nx) return s;
-      const proof = a.photos ? `${a.photos} site photo${a.photos > 1 ? "s" : ""}` : "No photos attached";
+      if (!nx || a.photos < 1) return s;
+      const proof = `${a.photos} site photo${a.photos > 1 ? "s" : ""}`;
       const d: seed.Decision = {
         sample: true,
         id: a.id,
@@ -488,6 +489,9 @@ export function navCount(s: DemoState, role: Role, view: View): number {
 
 /** Who may approve, decline or release: only the owner, and only while it's open. */
 export const canDecide = (role: Role, d: seed.Decision) => role === "owner" && d.st === "open";
+
+/** A demand is never released without proof: it must carry at least one site photo. */
+export const hasProof = (d: seed.Decision) => Number.parseInt(d.proof ?? "", 10) >= 1;
 
 /** The first record without a chain link. Records are sealed in order, so the one before it has one. */
 export const nextToSeal = (s: DemoState) => {

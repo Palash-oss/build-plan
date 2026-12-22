@@ -1,5 +1,8 @@
+import en from "@/messages/en.json";
 import { MOCKUP, type Pair } from "./compare";
 
+/** Screens where the mockup shows sample people and amounts without saying so; the app adds the line. */
+const NO_SAMPLE_LINE = ["site-week", "site-req", "site-pay", "post", "portfolio"];
 const SHELL_PREVIEWS = [".side .foot label.f:has(#langSel)"];
 
 export const mock = (hash = "") => `${MOCKUP}/${hash ? `#${hash}` : ""}`;
@@ -79,7 +82,15 @@ export const PAIRS: Pair[] = [
     ] as const
   ).map((v) => ({
     name: `app-${v}`,
-    mockup: { url: mock(v), selector: "#view" },
+    mockup: {
+      url: mock(v),
+      selector: "#view",
+      // On phones the mockup's two columns push the page wider than the screen (fixed in the app).
+      ...(NO_SAMPLE_LINE.includes(v) && { sampleLine: en.app.sample }),
+      ...(v === "specs" && {
+        css: "@media(max-width:700px){#view .grid{grid-template-columns:minmax(0,1fr)!important}}",
+      }),
+    },
     app: { url: `/${v}`, selector: "#view" },
   })),
 ];

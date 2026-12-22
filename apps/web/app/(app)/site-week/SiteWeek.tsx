@@ -11,6 +11,7 @@ import { WEEK } from "@/lib/demo/timeline";
 /** This week (mockup V['site-week']): the site engineer posts the week's update. */
 export function SiteWeek() {
   const t = useTranslations("app.siteWeek");
+  const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
   const { state, dispatch } = useDemo();
@@ -120,6 +121,7 @@ export function SiteWeek() {
           </div>
         </div>
       </div>
+      <p className="sample">{tApp("sample")}</p>
     </>
   );
 }

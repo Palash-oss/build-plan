@@ -24,7 +24,7 @@ export function Specs() {
           <p>{t("lede")}</p>
         </div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+      <div className="grid sgrid">
         {(Object.entries(SPECS.rooms) as [FlatRoomKey, [string, string][]][]).map(([k, rows]) => (
           <div className="card" key={k}>
             <div className="hd">

@@ -15,6 +15,7 @@ const money = (v: string) => (/^\s*\d[\d,]*\s*$/.test(v) ? rs(+v.replace(/[\s,]/
 /** Raise a decision (mockup V['site-req']): cost now, cost later and the lock date, to the owner. */
 export function SiteReq() {
   const t = useTranslations("app.siteReq");
+  const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
   const { state, dispatch } = useDemo();
@@ -150,6 +151,7 @@ export function SiteReq() {
           ))}
         </div>
       </div>
+      <p className="sample">{tApp("sample")}</p>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { SignDialog } from "@/components/app/SignDialog";
 import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
-import { canDecide } from "@/lib/demo/state";
+import { canDecide, hasProof } from "@/lib/demo/state";
 import { clock, useDemo } from "@/lib/demo/store";
 import type { Decision } from "@/lib/demo/seed";
 import { hasTour, roomName } from "@/lib/plans/flat";
@@ -89,7 +89,12 @@ export function DecisionRow({ d, full }: { d: Decision; full?: boolean }) {
       )}
       {canDecide(role, d) && (
         <div className="row">
-          <button className="btn pri sm" type="button" onClick={() => setSign(true)}>
+          <button
+            className="btn pri sm"
+            type="button"
+            disabled={pay && !hasProof(d)}
+            onClick={() => setSign(true)}
+          >
             {pay
               ? t("release", { amount: lakh(d.amt ?? 0) })
               : d.now

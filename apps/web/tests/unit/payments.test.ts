@@ -66,8 +66,19 @@ describe("payment demands", () => {
       t: "Orbit Developers raised the plaster instalment, ₹7.4 L, with 3 site photos.",
       link: "payments",
     });
-    expect(openDemands(raise(initialState(), 0))[0]!.proof).toBe("No photos attached");
     expect(openDemands(raise(initialState(), 1))[0]!.proof).toBe("1 site photo");
+  });
+
+  it("no photo, no demand; and a demand without proof can't be released", () => {
+    const s0 = initialState();
+    expect(raise(s0, 0)).toBe(s0);
+    const s = raise();
+    for (const proof of [undefined, "", "No photos attached", "0 site photos"]) {
+      const bare = { ...s, decisions: s.decisions.map((d) => (d.id === "p1" ? { ...d, proof } : d)) };
+      expect(reduce(bare, { type: "decide", id: "p1", ok: true, time: "10:05" })).toBe(bare);
+      // The owner can still turn it down.
+      expect(openDemands(reduce(bare, { type: "decide", id: "p1", ok: false, time: "10:05" }))).toEqual([]);
+    }
   });
 
   it("releasing it marks the stage paid, adds a receipt and a signed record", () => {
