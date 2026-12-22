@@ -398,6 +398,8 @@ export type Snag = Sample<{
   who?: string;
   due?: string;
   fix?: string;
+  /** Why the owner sent it back, if they did. */
+  back?: string;
 }>;
 export const SNAGS: Snag[] = [
   {

@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone), 437–439 (flats grid). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone),, 437–439 (flats grid), 412–418 (snag list). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -975,4 +975,88 @@ th.r {
 }
 .hc:hover {
   transform: scale(1.06);
+}
+.mbar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  margin-top: 8px;
+}
+.mbar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--acc);
+}
+.snmap {
+  position: relative;
+}
+.snmap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.snmap.adding {
+  cursor: crosshair;
+  outline: 2px dashed var(--acc);
+  outline-offset: -2px;
+}
+.snpin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--neg);
+  color: #fff;
+  font: 700 12px var(--f);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s var(--spring);
+}
+.snpin.fixing {
+  background: var(--warn);
+}
+.snpin.fixed {
+  background: var(--acc);
+}
+.snpin.closed {
+  background: var(--good);
+}
+.snpin.on,
+.snpin:hover {
+  transform: translate(-50%, -50%) scale(1.25);
+}
+.snpin.tmp {
+  background: #0a0b0e;
+  animation: ping2 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes ping2 {
+  50% {
+    box-shadow: 0 0 0 10px rgba(31, 59, 232, 0.18);
+  }
+}
+.snn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font: 700 11px var(--f);
+  background: var(--neg);
+}
+.snn.fixing {
+  background: var(--warn);
+}
+.snn.fixed {
+  background: var(--acc);
+}
+.snn.closed {
+  background: var(--good);
+}
+.snrow.sel {
+  background: var(--acc-soft);
 }
