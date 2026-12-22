@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// The 2D editor. WebGL is off: without a GPU (CI) the model is drawn in software on the page's own
+// thread and starves the mouse events. newproj3d.spec.ts tests the model and the plan together.
+test.use({ launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] } });
+
 const plan = (page: Page) => page.locator("#ped");
 const rooms = (page: Page) => plan(page).locator("[data-ri]");
 const rows = (page: Page) => page.locator(".rr");

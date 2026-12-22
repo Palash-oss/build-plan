@@ -30,16 +30,24 @@ jobs:
 
   # The Playwright projects, on a machine each. Together they are every project in playwright.config.ts.
   e2e:
+    name: e2e ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: behaviour, args: --project=desktop --project=phone }
-          - { name: visual, args: --project=visual-desktop --project=visual-phone }
+          - { name: desktop, args: --project=desktop }
+          - { name: phone, args: --project=phone }
+          - {
+              name: visual,
+              args: --project=visual-desktop --project=visual-phone,
+            }
           # --no-deps: the 3D projects wait for the others only to have one machine's CPU to themselves.
-          - { name: 3d, args: --project=desktop-3d --project=phone-3d --no-deps }
+          - {
+              name: 3d,
+              args: --project=desktop-3d --project=phone-3d --no-deps,
+            }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
