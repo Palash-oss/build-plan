@@ -1,17 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { VIEWS } from "@/lib/nav";
 
-/** Phase 2 gate: every route, on each screen size, with the device in light and in dark mode. */
+/** Every route, on each screen size, with the device in light and in dark mode, showing the server's data. */
 const ROUTES = ["/", "/signin", ...VIEWS.map((v) => `/${v}`)];
 
 for (const route of ROUTES) {
+  const isView = VIEWS.some((v) => route === `/${v}`);
   test(`sweep ${route}: loads cleanly and stays light in both device modes`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
+      // App screens are looked at once the flat has come from the server, not on the data they start with.
+      const served = isView && page.waitForResponse((r) => /\/api\/flats\/[^/]+\/records$/.test(r.url()));
       const res = await page.goto(route);
+      if (served) expect((await served).status()).toBe(200);
       expect(res?.status()).toBe(200);
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).not.toBeEmpty();
@@ -40,7 +44,7 @@ for (const route of ROUTES) {
       expect(look.spills, "nothing sticks out of a card").toEqual([]);
     }
     // No screen is still the empty placeholder, and each one says what is sample data.
-    if (VIEWS.some((v) => route === `/${v}`)) {
+    if (isView) {
       await expect(page.locator("#view")).not.toContainText("This screen arrives in");
       await expect(page.locator("#view .sample").first()).toBeVisible();
     }
