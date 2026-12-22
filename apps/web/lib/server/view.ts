@@ -2,6 +2,7 @@ import { type Decision, type Payment, type SignedRecord, type Update } from "@/l
 import { dayMonth } from "@/lib/demo/timeline";
 import type { FlatRoomKey } from "@/lib/plans/flat";
 import type { Db } from "./db";
+import { photoLink } from "./photos";
 import type { Actor } from "./rules";
 
 /** What a flat's screens show, in the shapes the screens already use. The caller has checked the scope. */
@@ -91,6 +92,7 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
     flatId,
   ]);
   const updates = await db.query<{
+    id: string;
     week: number;
     text: string;
     stage: string;
@@ -100,13 +102,24 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
     created_at: Date;
     sample: boolean;
   }>(
-    `select u.week, u.text, s.name stage, u.pct, u.location_ok, u.created_at, u.sample,
+    `select u.id, u.week, u.text, s.name stage, u.pct, u.location_ok, u.created_at, u.sample,
             (u.sample_photos + (select count(*) from photo where update_id = u.id))::int photos
      from site_update u join stage s on s.id = u.stage_id
      where u.flat_id = $1 or (u.tower_id = $2 and (u.floor is null or u.floor = $3))
      order by u.created_at desc, u.id`,
     [flatId, f.tower_id, f.floor],
   );
+  const photos = await db.query<{ id: string; of: string }>(
+    `select p.id, coalesce(p.decision_id, p.update_id) "of" from photo p
+       left join decision d on d.id = p.decision_id left join site_update u on u.id = p.update_id
+     where d.flat_id = $1 or u.flat_id = $1 or (u.tower_id = $2 and (u.floor is null or u.floor = $3))
+     order by p.created_at, p.id`,
+    [flatId, f.tower_id, f.floor],
+  );
+  const links = (of: string) => {
+    const l = photos.filter((p) => p.of === of).map((p) => photoLink(p.id));
+    return l.length ? { photos: l } : {};
+  };
   const specs = await db.query<FlatView["specs"][number]>(
     "select id, room, slot, value from spec_item where flat_id = $1 order by room, slot",
     [flatId],
@@ -144,6 +157,7 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
             at: `${d.status === "approved" ? "Approved" : "Declined"} by you, ${inIndia(d.answered)}`,
           }),
         ...(d.question && { q: d.question }),
+        ...links(d.id),
       };
     }),
     payments: payments.map((p) => ({
@@ -165,6 +179,7 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
         ver: `${inIndia(u.created_at)}, ${new Date(u.created_at.getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16)}, location matched the site`,
       }),
       ...(u.location_ok === false && { unverified: true }),
+      ...links(u.id),
     })),
     specs,
   };
