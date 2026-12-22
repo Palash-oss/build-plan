@@ -12,6 +12,7 @@ import {
   reduce,
   saving,
   unread,
+  whatsappFor,
 } from "@/lib/demo/state";
 import { wk } from "@/lib/demo/timeline";
 
@@ -127,7 +128,7 @@ describe("demo state: actions", () => {
   it("read marks one; readAll marks only that role's", () => {
     const s0 = initialState();
     const first = notificationsFor(s0, "owner")[0];
-    const s1 = reduce(s0, { type: "read", index: first.index });
+    const s1 = reduce(s0, { type: "read", index: first.index! });
     expect(unread(s1, "owner")).toBe(1);
     const s2 = reduce(s1, { type: "readAll", role: "owner" });
     expect(unread(s2, "owner")).toBe(0);
@@ -141,74 +142,28 @@ describe("demo state: actions", () => {
 });
 
 describe("demo state: decisions", () => {
-  it("approving signs a record, notifies the builder and drops the open count", () => {
-    const s = reduce(initialState(), { type: "decide", id: "d2", ok: true, time: "11:05" });
-    const d = s.decisions.find((x) => x.id === "d2")!;
-    expect(d).toMatchObject({ st: "yes", at: "Approved by you, 16 Dec" });
+  it("what the server sends replaces the flat's records; other screens' data stays", () => {
+    const s0 = reduce(initialState(), { type: "letter", time: "10:00" });
+    const decisions = s0.decisions.map((d) => (d.id === "d2" ? { ...d, st: "yes" as const } : d));
+    const note = { id: "n1", t: "From the server", link: "records" as const, un: true, at: "Just now" };
+    const from = {
+      role: "builder" as const,
+      flat: { id: "f", towerId: "t", floor: 12, stages: [] },
+      view: { decisions, payments: s0.payments, updates: [] },
+      records: s0.records.slice(0, 1),
+      notes: [note],
+    };
+    const s = reduce(s0, { type: "loaded", from });
     expect(openDecisions(s)).toHaveLength(3);
     expect(inr(saving(s))).toBe("₹41,700");
-    expect(s.records.at(-1)).toMatchObject({
-      what: "Approved: Add two power points on the TV wall",
-      amount: rs(2400),
-      by: "S. Kale",
-      method: "OTP to +91 98200 •••45",
-      at: "16 Dec 2026, 11:05",
-      sample: true,
-    });
-    expect(notificationsFor(s, "builder")[0].t).toBe(
-      "S. Kale approved “Add two power points on the TV wall”. Signed with OTP.",
-    );
-  });
-
-  it("declining records it as declined, with the cost now", () => {
-    const s = reduce(initialState(), { type: "decide", id: "d3", ok: false, time: "09:00" });
-    expect(s.decisions.find((x) => x.id === "d3")!.st).toBe("no");
-    expect(s.records.at(-1)).toMatchObject({
-      what: "Declined: Anti-skid tiles in both bathrooms",
-      amount: rs(18500),
-    });
-  });
-
-  it("a decided item can't be decided again", () => {
-    const s1 = reduce(initialState(), { type: "decide", id: "d1", ok: true, time: "09:00" });
-    const s2 = reduce(s1, { type: "decide", id: "d1", ok: false, time: "09:01" });
-    expect(s2).toBe(s1);
-  });
-
-  it("releasing a payment demand marks its stage paid and opens the next stage", () => {
-    const demand = {
-      sample: true as const,
-      id: "p1",
-      kind: "pay" as const,
-      from: "Orbit Developers",
-      title: "Plaster instalment, 5%",
-      now: 0,
-      later: 0,
-      amt: seed.PAYMENTS[5].amt,
-      proof: "2 site photos",
-      stage: "Plaster",
-      by: "Due in 14 days",
-      st: "open" as const,
-    };
-    const s0 = { ...initialState(), decisions: [demand, ...initialState().decisions] };
-    expect(navCount(s0, "owner", "decisions")).toBe(5);
-    const s = reduce(s0, { type: "decide", id: "p1", ok: true, time: "12:00" });
-    expect(s.payments.find((p) => p.n === "Plaster")).toMatchObject({ s: "paid", d: "16 Dec" });
-    expect(s.payments.find((p) => p.n === "Flooring")!.s).toBe("next");
-    expect(inr(paidAmount(s))).toBe("₹88,80,000");
-    expect(s.records.at(-1)!.what).toBe("Released: Plaster instalment, 5%");
-    expect(notificationsFor(s, "builder")[0].t).toContain("released");
-  });
-
-  it("asking a question keeps it on the decision and tells the builder", () => {
-    const s = reduce(initialState(), { type: "ask", id: "d1", q: "  Does the duct fit?  ", time: "10:00" });
-    expect(s.decisions.find((x) => x.id === "d1")!.q).toBe("Does the duct fit?");
-    expect(notificationsFor(s, "builder")[0].t).toBe(
-      "S. Kale asked a question on “Move the hob 30 cm to the left”.",
-    );
-    expect(
-      reduce(initialState(), { type: "ask", id: "d1", q: "  ", time: "10:00" }).decisions[0].q,
-    ).toBeUndefined();
+    expect([s.updates, s.records.length, s.letters]).toEqual([[], 1, ["Plaster"]]);
+    // The builder's own notifications come first, in the bell and on WhatsApp; the owner never sees them.
+    expect(notificationsFor(s, "builder")[0]).toMatchObject({ t: "From the server", index: null });
+    expect(unread(s, "builder")).toBe(2);
+    expect(whatsappFor(s, "builder")[0]).toMatchObject({ t: "From the server", fresh: true });
+    expect(notificationsFor(s, "owner").map((n) => n.t)).not.toContain("From the server");
+    const off = reduce(s, { type: "channel", role: "builder", ch: "wa", on: false });
+    expect(whatsappFor(off, "builder")[0]!.t).not.toBe("From the server");
   });
 
   it("only the owner can decide, and only open items", () => {

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
-import { clock, useDemo } from "@/lib/demo/store";
+import { useDemo, useProblem } from "@/lib/demo/store";
 import { lakh } from "@/lib/money";
 
 /** Demands (mockup V['site-pay']): the developer raises the next instalment with proof photos. */
@@ -12,19 +12,24 @@ export function SitePay() {
   const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
-  const { state, dispatch } = useDemo();
+  const { state, send } = useDemo();
+  const refused = useProblem();
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"noPhotos" | "confirm" | null>(null);
   const nx = state.payments.find((p) => p.s === "next");
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget.elements as unknown as { ok: HTMLInputElement; photos: HTMLInputElement };
-    const photos = f.photos.files?.length ?? 0;
-    if (!photos) return setProblem("noPhotos");
+    const files = [...(f.photos.files ?? [])];
+    if (!files.length) return setProblem("noPhotos");
     if (!f.ok.checked) return setProblem("confirm");
     setProblem(null);
-    dispatch({ type: "demand", photos, time: clock(), id: `p${Date.now()}` });
-    toast(t("toast"));
+    if (busy) return;
+    setBusy(true);
+    const no = await send({ type: "demand", files, complete: true });
+    setBusy(false);
+    toast(no ? refused(no) : t("toast"));
   };
 
   return (
@@ -69,7 +74,7 @@ export function SitePay() {
           </div>
         </div>
         {nx && role === "builder" ? (
-          <form className="card" onSubmit={submit}>
+          <form className="card" onSubmit={(e) => void submit(e)}>
             <div className="hd">
               <h4>{t("form", { amt: lakh(nx.amt), stage: nx.n.toLowerCase() })}</h4>
             </div>
@@ -99,7 +104,7 @@ export function SitePay() {
                   {t(problem)}
                 </p>
               )}
-              <button className="btn pri" type="submit">
+              <button className="btn pri" type="submit" aria-disabled={busy}>
                 {t("raise")}
               </button>
               <p className="sm muted">{t("one")}</p>

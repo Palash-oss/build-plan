@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
 import { incomingVersion, siteWorkFrom, versionOf } from "@/lib/demo/state";
-import { clock, useDemo } from "@/lib/demo/store";
+import { clock, useDemo, useProblem } from "@/lib/demo/store";
 import { inr } from "@/lib/money";
 import {
   CAT,
@@ -31,7 +31,8 @@ export function Studio() {
   const t = useTranslations("app.studio");
   const role = useRole();
   const toast = useToast();
-  const { state, dispatch } = useDemo();
+  const { state, dispatch, send } = useDemo();
+  const problem = useProblem();
   const { versions, from, draft } = state.studio;
   const [view, setView] = useState<ViewKey>("liv_sofa");
   const [cat, setCat] = useState<CatKey>("wall");
@@ -61,15 +62,17 @@ export function Studio() {
     setNote(`${changes.map(([n, x]) => `${n}: ${x.split("→").pop()!.trim()}`).join(". ")}.`);
     setNoteOpen(true);
   };
-  const send = () => {
+  const sendVersion = () => {
     const n = versions.length + 1;
     dispatch({ type: "studioSend", role, note, time: clock() });
     setNoteOpen(false);
     toast(t("toastSent", { n, name: other }));
   };
-  const accept = () => {
+  const accept = async () => {
     if (!incoming) return;
     const added = siteWorkFrom(state, incoming).length;
+    const no = await send({ type: "siteWork", version: incoming.n, cfg: incoming.cfg });
+    if (no) return toast(problem(no));
     dispatch({ type: "studioAccept", role, time: clock() });
     toast(t("toastAgreed", { n: incoming.n, added }));
   };
@@ -149,7 +152,7 @@ export function Studio() {
                 <h4>{t("sentVersion", { name: firstName(incoming.by), n: incoming.n })}</h4>
                 <p className="sm ink2">{incoming.note}</p>
                 <div className="row">
-                  <button className="btn pri sm" type="button" onClick={accept}>
+                  <button className="btn pri sm" type="button" onClick={() => void accept()}>
                     {t("accept", { n: incoming.n })}
                   </button>
                   <button className="btn sm" type="button" onClick={() => setCmp(incoming.n - 1)}>
@@ -191,7 +194,7 @@ export function Studio() {
                         />
                       </label>
                       <div className="row">
-                        <button className="btn pri sm" type="button" onClick={send}>
+                        <button className="btn pri sm" type="button" onClick={sendVersion}>
                           {t("send", { n: versions.length + 1 })}
                         </button>
                         <button className="btn ghost sm" type="button" onClick={() => setNoteOpen(false)}>

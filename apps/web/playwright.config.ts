@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
@@ -6,6 +9,9 @@ const MOCKUP_PORT = 3200;
 const DEMO_OFF_PORT = 3101;
 process.env.MOCKUP_PORT = String(MOCKUP_PORT);
 process.env.DEMO_OFF_PORT = String(DEMO_OFF_PORT);
+// A new database for every run, one per server: two processes can't open the same one.
+// (Workers load this file too, and inherit the folder.)
+const DATA = (process.env.E2E_DATA ??= mkdtempSync(path.join(tmpdir(), "livehome-e2e-")));
 
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
 const phone = {
@@ -70,12 +76,14 @@ export default defineConfig({
       // Never reuse: a stale server would test an old build.
       reuseExistingServer: false,
       timeout: 240_000,
+      env: { DATA_DIR: path.join(DATA, "main") },
     },
     {
       command: "node tests/support/start-demo-off.mjs",
       url: `http://localhost:${DEMO_OFF_PORT}`,
       reuseExistingServer: false,
       timeout: 300_000,
+      env: { DATA_DIR: path.join(DATA, "demo-off") },
     },
     {
       command: "node tests/support/static-server.mjs",

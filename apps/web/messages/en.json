@@ -238,6 +238,13 @@
     },
     "projSize": "{bhk} BHK, {area} m² carpet",
     "sample": "Sample project, people and amounts. Renders are of a sample 3-bedroom flat.",
+    "problem": {
+      "offline": "No connection. Nothing was changed; try again.",
+      "other": "That didn’t work. Nothing was changed; try again."
+    },
+    "photos": {
+      "alt": "Site photo {n} of {of}"
+    },
     "decisions": {
       "h1": "Decisions",
       "lede": "Deciding the {n} open items now costs {amount} less than deciding after their dates.",
@@ -520,6 +527,7 @@
       "toast": "Sent to the owner.",
       "err": {
         "title": "Describe what needs deciding.",
+        "why": "Give the reason.",
         "now": "Give the cost now in rupees (0 if there's none).",
         "later": "Give the cost later in rupees.",
         "by": "Give the lock date, for example “Before plaster, 11 Jan”.",

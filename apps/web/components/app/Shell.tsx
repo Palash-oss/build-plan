@@ -30,14 +30,15 @@ export function Shell({
   const seg = usePathname().split("/")[1];
   const view = isView(seg) ? seg : undefined;
   const [role, setRole] = useState<Role>(() => roleFor(initialRole, view));
-  const { state } = useDemo();
+  const { state, setRole: signInAs } = useDemo();
   const count = (v: Parameters<typeof navCount>[2]) => navCount(state, role, v);
 
   // Opening a page from the other role's menu switches role.
   useEffect(() => setRole((r) => roleFor(r, view)), [view]);
   useEffect(() => {
     document.cookie = `${ROLE_COOKIE}=${role}; path=/; max-age=31536000; samesite=lax`;
-  }, [role]);
+    signInAs(role);
+  }, [role, signInAs]);
 
   const nav = useRef<HTMLElement>(null);
   const prev = useRef<NavBox | null>(null);

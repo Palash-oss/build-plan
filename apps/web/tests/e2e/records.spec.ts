@@ -44,9 +44,7 @@ test("a record signed in Decisions is added, sealed and still checks intact", as
   const top = rows(page).first();
   await expect(top.locator(".rn")).toHaveText("6");
   await expect(top.locator("b")).toHaveText("Approved: Add two power points on the TV wall");
-  await expect(top.locator(".sm")).toHaveText(
-    /^S\. Kale · OTP to \+91 98200 •••45 · 16 Dec 2026, \d\d:\d\d$/,
-  );
+  await expect(top.locator(".sm")).toHaveText(/^S\. Kale · Demo code · 16 Dec 2026, \d\d:\d\d$/);
   await expect(top.locator(".r .num")).toHaveText("₹2,400");
   await expect(top.locator("code")).toHaveText(/^[0-9a-f]{10}…$/);
   await checkBtn(page).click();
@@ -54,16 +52,14 @@ test("a record signed in Decisions is added, sealed and still checks intact", as
 });
 
 test("a record changed after signing is caught at that record", async ({ page }) => {
-  await page.goto("/records");
-  await checkBtn(page).click(); // the store saves this tab's state once it's loaded
-  await expect(page.locator(".okbar")).toBeVisible();
-  // Change record 2 the way someone with access to the stored data might: a lower amount.
-  await page.evaluate(() => {
-    const s = JSON.parse(sessionStorage.getItem("lh-demo-v1")!);
-    s.records[1].amount = 1800000;
-    sessionStorage.setItem("lh-demo-v1", JSON.stringify(s));
+  // Change record 2 the way someone with access to the database might: a lower amount.
+  await page.route("**/api/flats/*/records", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { records: { amount: number }[] };
+    body.records[1]!.amount = 1800000;
+    await route.fulfill({ response: res, json: body });
   });
-  await page.reload();
+  await page.goto("/records");
   await expect(rows(page).nth(3).locator(".r .num")).toHaveText("₹18,000");
   await checkBtn(page).click();
   await expect(page.locator(".okbar.bad")).toHaveText(

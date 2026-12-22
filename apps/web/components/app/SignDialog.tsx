@@ -8,17 +8,18 @@ import { inr, lakh } from "@/lib/money";
 
 /**
  * The sign step before an approval, decline or payment release takes effect (mockup LH.sign).
- * Demo: the code is shown on screen and nothing is sent; Phase 8 sends a real OTP by SMS and WhatsApp.
+ * The server checks the code. Demo: it is shown on screen and nothing is sent; Phase 8 sends a real OTP by SMS and WhatsApp.
  */
 export function SignDialog({
   x,
   ok,
-  onSigned,
+  onSign,
   onClose,
 }: {
   x: Decision;
   ok: boolean;
-  onSigned: () => void;
+  /** Sends the code. False: it was refused. */
+  onSign: (code: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const t = useTranslations("app.sign");
@@ -28,9 +29,13 @@ export function SignDialog({
   const amt = pay ? (x.amt ?? 0) : x.now;
   const verb = t(ok ? (pay ? "release" : "approve") : "decline");
   const title = t("title", { verb });
-  const go = () => {
-    if (code.replace(/\D/g, "") !== DEMO_CODE) return setWrong(true);
-    onSigned();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await onSign(code.replace(/\D/g, ""));
+    setBusy(false);
+    setWrong(!ok);
   };
   return (
     <Modal label={title} onClose={onClose}>
@@ -70,7 +75,7 @@ export function SignDialog({
             setCode(e.target.value);
             setWrong(false);
           }}
-          onKeyDown={(e) => e.key === "Enter" && go()}
+          onKeyDown={(e) => e.key === "Enter" && void go()}
         />
       </label>
       <p className="sm muted" id="otpHelp">
@@ -86,7 +91,7 @@ export function SignDialog({
         <button className="btn" type="button" onClick={onClose}>
           {t("cancel")}
         </button>
-        <button className="btn pri" type="button" onClick={go}>
+        <button className="btn pri" type="button" aria-disabled={busy} onClick={() => void go()}>
           {title}
         </button>
       </div>

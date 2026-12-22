@@ -11,6 +11,8 @@ export type FlatView = {
   sample: boolean;
   number: string;
   tower: string;
+  towerId: string;
+  floor: number;
   project: string;
   stages: { id: string; name: string; from: number; to: number; locks: string | null }[];
   decisions: Decision[];
@@ -68,12 +70,13 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
     status: "open" | "approved" | "declined";
     author: string;
     role: string;
+    source: string | null;
     photos: number;
     answered: Date | null;
     question: string | null;
   }>(
     `select d.id, d.kind, d.room, d.title, d.reason, d.now_paise, d.later_paise, d.amount_paise, m.name milestone,
-            s.name stage, d.lock_date::text, d.status, u.name author, u.role,
+            s.name stage, d.lock_date::text, d.status, u.name author, u.role, d.source,
             (select count(*) from photo where decision_id = d.id) photos,
             (select max(at) from decision_event where decision_id = d.id and action in ('approved', 'declined')) answered,
             (select text from decision_event where decision_id = d.id and action = 'asked' order by at desc limit 1) question
@@ -131,6 +134,8 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
     sample: f.sample,
     number: f.number,
     tower: f.tower,
+    towerId: f.tower_id,
+    floor: f.floor,
     project: f.project,
     stages,
     decisions: decisions.map((d) => {
@@ -144,7 +149,9 @@ export async function flatView(db: Db, flatId: string): Promise<FlatView> {
           stage: d.milestone!,
           proof: plural(d.photos, "site photo"),
         }),
-        from: pay ? f.developer : `${d.author}, ${d.role === "engineer" ? "site engineer" : d.role}`,
+        from: pay
+          ? f.developer
+          : (d.source ?? `${d.author}, ${d.role === "engineer" ? "site engineer" : d.role}`),
         ...(d.room && { room: d.room as FlatRoomKey }),
         title: d.title,
         ...(d.reason && { why: d.reason }),

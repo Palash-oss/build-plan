@@ -5,12 +5,12 @@ import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
 import { floorFlats, towerFlats, type Flat } from "@/lib/demo/flats";
 import { STAGES } from "@/lib/demo/seed";
-import type { Action } from "@/lib/demo/state";
-import { clock, useDemo } from "@/lib/demo/store";
+import type { Command, Reach } from "@/lib/demo/remote";
+import { clock, useDemo, useProblem } from "@/lib/demo/store";
 import { TODAY, WEEK } from "@/lib/demo/timeline";
 
-type Target = "flat" | "floor" | "common";
-type PostAction = Extract<Action, { type: "post" }>;
+type Target = Reach;
+type PostCommand = Extract<Command, { type: "post" }>;
 
 /** Who a post reaches: the demo flat, everyone on its floor, or everyone in the tower. */
 const reach = (to: Target): Flat[] =>
@@ -26,14 +26,16 @@ export function Post() {
   const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
-  const { dispatch } = useDemo();
+  const { send } = useDemo();
+  const problem = useProblem();
+  const [busy, setBusy] = useState(false);
   const [time, setTime] = useState("");
   const [to, setTo] = useState<Target>("flat");
   const [pct, setPct] = useState(35);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [offline, setOffline] = useState(false);
   const [offsite, setOffsite] = useState(false);
-  const [queue, setQueue] = useState<{ a: PostAction; to: Target }[]>([]);
+  const [queue, setQueue] = useState<PostCommand[]>([]);
   const [last, setLast] = useState<Target | null>(null);
   const stage = useRef<HTMLSelectElement>(null);
   const note = useRef<HTMLTextAreaElement>(null);
@@ -44,38 +46,49 @@ export function Post() {
     const id = setInterval(() => setTime(clock()), 15_000);
     return () => clearInterval(id);
   }, []);
-  useEffect(() => () => photos.forEach((u) => URL.revokeObjectURL(u)), [photos]);
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
-  const send = (items: { a: PostAction; to: Target }[]) => {
-    for (const { a } of items) dispatch(a);
-    setLast(items.at(-1)!.to);
-  };
-  const go = () => {
-    const a: PostAction = {
+  const go = async () => {
+    if (busy) return;
+    const c: PostCommand = {
       type: "post",
       stage: stage.current!.value,
       pct,
       text: note.current!.value,
-      photos: photos.length,
-      time: clock(),
-      stamp: offsite ? "off-site" : "matched",
+      files: photos.map((p) => p.file),
+      to,
+      onSite: !offsite,
     };
     if (offline) {
-      setQueue((q) => [...q, { a, to }]);
+      setQueue((q) => [...q, c]);
       toast(t("toastQueued"));
       return;
     }
-    send([{ a, to }]);
+    setBusy(true);
+    const no = await send(c);
+    setBusy(false);
+    if (no) return toast(problem(no));
+    setLast(to);
     setPhotos([]);
     toast(t(to === "flat" ? "toastOne" : "toastMany"));
   };
-  const signal = (off: boolean) => {
+  const signal = async (off: boolean) => {
     setOffline(off);
-    if (!off && queue.length) {
-      send(queue);
-      toast(t("toastBack", { n: queue.length }));
-      setQueue([]);
+    if (off || !queue.length || busy) return;
+    setBusy(true);
+    // In order; whatever doesn't get through stays saved on the phone.
+    let done = 0;
+    let no = null;
+    for (const c of queue) {
+      no = await send(c);
+      if (no) break;
+      done++;
+      setLast(c.to);
     }
+    setQueue((q) => q.slice(done));
+    setBusy(false);
+    toast(no ? problem(no) : t("toastBack", { n: done }));
   };
 
   const sent = last ? reach(last) : [];
@@ -142,16 +155,19 @@ export function Post() {
                   capture="environment"
                   multiple
                   onChange={(e) => {
-                    const add = [...(e.target.files ?? [])].slice(0, 8).map((f) => URL.createObjectURL(f));
+                    const add = [...(e.target.files ?? [])]
+                      .slice(0, 8)
+                      .map((file) => ({ file, url: URL.createObjectURL(file) }));
+                    urls.current.push(...add.map((p) => p.url));
                     setPhotos((p) => [...p, ...add].slice(-8));
                     e.target.value = "";
                   }}
                 />
               </label>
               <div className="thumbs2">
-                {photos.map((u, i) => (
+                {photos.map(({ url }, i) => (
                   // eslint-disable-next-line @next/next/no-img-element -- local previews of picked files
-                  <img key={u} src={u} alt={t("photoAlt", { n: i + 1 })} />
+                  <img key={url} src={url} alt={t("photoAlt", { n: i + 1 })} />
                 ))}
               </div>
               <div className={offsite ? "stamp bad" : "stamp"} role="status">
@@ -197,12 +213,18 @@ export function Post() {
                 <input
                   type="checkbox"
                   checked={offline}
-                  onChange={(e) => signal(e.target.checked)}
+                  onChange={(e) => void signal(e.target.checked)}
                   style={{ width: 18, height: 18 }}
                 />
                 {t("offline")}
               </label>
-              <button className="btn pri" type="button" style={{ width: "100%" }} onClick={go}>
+              <button
+                className="btn pri"
+                type="button"
+                style={{ width: "100%" }}
+                aria-disabled={busy}
+                onClick={() => void go()}
+              >
                 {offline ? t("save") : t("post")}
               </button>
               {queue.length > 0 && (

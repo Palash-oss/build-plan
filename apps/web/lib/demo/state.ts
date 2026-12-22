@@ -1,19 +1,24 @@
 /**
- * Demo state and what can happen to it. Pure: the React store (store.tsx) wraps this, and Phase 3
- * replaces both with real data and server-side rules. Each screen ticket adds its own actions.
+ * What the screens show, and what can still happen in this tab only (snags, documents, the design
+ * studio, the bank letter). Decisions, payments, updates and signed records come from the server, which
+ * alone decides what may change (lib/server/rules.ts); see lib/demo/remote.ts.
  */
 import type { Role, View } from "@/lib/nav";
+import type { Loaded, Note } from "./remote";
 import * as seed from "./seed";
 import { lakh } from "@/lib/money";
-import { roomName, type FlatRoomKey } from "@/lib/plans/flat";
+import { type FlatRoomKey } from "@/lib/plans/flat";
 import { checks, pick, VERSIONS, type CatKey, type Cfg, type Version } from "@/lib/studio/catalogue";
-import { dayMonth, lockDate, TODAY, TODAY_T, WEEK, wk, YEAR } from "./timeline";
+import { lockDate, TODAY, TODAY_T } from "./timeline";
 
 export type DemoState = {
   decisions: seed.Decision[];
   payments: seed.Payment[];
   updates: seed.Update[];
+  /** Notifications made in this tab, by the screens that aren't on the server yet. */
   notifications: seed.Notification[];
+  /** The signed-in person's notifications from the server, newest first. */
+  notes: { role: Role; list: Note[] };
   whatsapp: (seed.WhatsApp & { fresh?: boolean })[];
   records: seed.SignedRecord[];
   snags: seed.Snag[];
@@ -32,6 +37,7 @@ export const initialState = (): DemoState =>
     payments: seed.PAYMENTS,
     updates: seed.UPDATES,
     notifications: seed.NOTIFICATIONS,
+    notes: { role: "owner" as Role, list: [] as Note[] },
     whatsapp: seed.WHATSAPP,
     records: seed.RECORDS,
     snags: seed.SNAGS,
@@ -42,21 +48,15 @@ export const initialState = (): DemoState =>
   });
 
 export type Action =
+  /** The flat as the server has it: replaces decisions, payments, updates and records. */
   /** Tell `to` something in the app, and on WhatsApp if they opted in. `time` is the clock for WhatsApp. */
+  | { type: "loaded"; from: Loaded }
   | { type: "notify"; to: Role; t: string; link: View; time: string }
   | { type: "read"; index: number }
   | { type: "readAll"; role: Role }
   | { type: "channel"; role: Role; ch: "wa" | "mail"; on: boolean }
-  /** Owner signs an approval, decline or payment release (after the code check in the sign step). */
-  | { type: "decide"; id: string; ok: boolean; time: string }
-  /** Store the chain link for a new record (the store hashes it right after it's added). */
-  | { type: "seal"; index: number; prev: string; hash: string }
-  /** Developer raises the demand for the next instalment, with this many site photos as proof (at least 1). */
-  | { type: "demand"; photos: number; time: string; id: string }
   /** The bank demand letter for the next instalment is sent. */
   | { type: "letter"; time: string }
-  /** Owner asks for a change to a room's specification; the builder is asked for the costs. */
-  | { type: "change"; room: FlatRoomKey; time: string }
   /** Design studio: change one choice in the draft, or go back to the version it started from. */
   | { type: "studioPick"; k: CatKey; name: string }
   | { type: "studioReset" }
@@ -64,23 +64,8 @@ export type Action =
   | { type: "studioSend"; role: Role; note: string; time: string }
   /** Agree the latest version from the other side; its site work becomes decisions. */
   | { type: "studioAccept"; role: Role; time: string }
-  /** Site engineer posts this week's update (This week). */
-  | {
-      type: "post";
-      stage: string;
-      pct: number;
-      text: string;
-      photos: number;
-      time: string;
-      /** Post from phone: the photos' location check. */
-      stamp?: "matched" | "off-site";
-    }
-  /** Site engineer raises a decision for the owner (Raise a decision). Checked with raiseProblems. */
-  | { type: "raise"; d: RaiseInput; id: string; time: string }
   /** Developer sends a notice; the demo owner gets it if their flat is among the recipients. */
   | { type: "notice"; text: string; reachesOwner: boolean; time: string }
-  /** Owner asks a question on an open decision. */
-  | { type: "ask"; id: string; q: string; time: string }
   /** Snag list. The owner reports, closes or sends back; the builder assigns and marks fixed. */
   | { type: "snagAdd"; role: Role; s: SnagInput; time: string }
   | { type: "snagAssign"; role: Role; id: number; who: string; due: string; time: string }
@@ -191,96 +176,17 @@ function notify(s: DemoState, to: Role, t: string, link: View, time: string): De
   return { ...s, notifications: [n, ...s.notifications], whatsapp: wa };
 }
 
-/** The mockup's decide(): the decision, its payment stage, the signed record and the builder's alert. */
-function decide(s: DemoState, id: string, ok: boolean, time: string): DemoState {
-  const x = s.decisions.find((d) => d.id === id);
-  if (!x || x.st !== "open") return s;
-  const pay = x.kind === "pay";
-  if (pay && ok && !hasProof(x)) return s;
-  const decisions = s.decisions.map((d) =>
-    d.id === id
-      ? {
-          ...d,
-          st: ok ? ("yes" as const) : ("no" as const),
-          at: `${ok ? "Approved" : "Declined"} by you, ${TODAY}`,
-        }
-      : d,
-  );
-  let payments = s.payments;
-  if (pay) {
-    const i = payments.findIndex((p) => p.n === x.stage);
-    payments = payments.map((p, j) => {
-      if (j === i) return ok ? { ...p, s: "paid" as const, d: TODAY } : { ...p, s: "next" as const };
-      if (ok && j === i + 1 && !p.s) return { ...p, s: "next" as const };
-      return p;
-    });
-  }
-  const verb = ok ? (pay ? "Released" : "Approved") : "Declined";
-  const record: seed.SignedRecord = {
-    sample: true,
-    what: `${verb}: ${x.title}`,
-    amount: pay ? (x.amt ?? 0) : x.now,
-    by: seed.PEOPLE.owner,
-    method: `OTP to ${seed.DEMO_PHONE}`,
-    at: `${TODAY} ${YEAR}, ${time}`,
-  };
-  const said = ok ? (pay ? "released" : "approved") : "declined";
-  return notify(
-    { ...s, decisions, payments, records: [...s.records, record] },
-    "builder",
-    `${seed.PEOPLE.owner} ${said} “${x.title}”. Signed with OTP.`,
-    "records",
-    time,
-  );
-}
-
 export function reduce(s: DemoState, a: Action): DemoState {
   switch (a.type) {
-    case "notify":
-      return notify(s, a.to, a.t, a.link, a.time);
-    case "decide":
-      return decide(s, a.id, a.ok, a.time);
-    case "seal": {
-      const r = s.records[a.index];
-      // Only the next unsealed record, linked to the last sealed one; anything else is stale.
-      if (!r || r.hash || s.records[a.index - 1]?.hash !== (a.index ? a.prev : undefined)) return s;
+    case "loaded":
       return {
         ...s,
-        records: s.records.map((x, i) => (i === a.index ? { ...x, prev: a.prev, hash: a.hash } : x)),
+        ...a.from.view,
+        records: a.from.records,
+        notes: { role: a.from.role, list: a.from.notes },
       };
-    }
-    case "demand": {
-      const nx = s.payments.find((p) => p.s === "next");
-      if (!nx || a.photos < 1) return s;
-      const proof = `${a.photos} site photo${a.photos > 1 ? "s" : ""}`;
-      const d: seed.Decision = {
-        sample: true,
-        id: a.id,
-        kind: "pay",
-        from: seed.DEVELOPER,
-        title: `${nx.n} instalment, ${nx.p}%`,
-        now: 0,
-        later: 0,
-        amt: nx.amt,
-        proof,
-        by: "Due in 14 days",
-        st: "open",
-        stage: nx.n,
-      };
-      const next = {
-        ...s,
-        decisions: [d, ...s.decisions],
-        payments: s.payments.map((p) => (p === nx ? { ...p, s: "req" as const } : p)),
-      };
-      // The mockup's toast says the owner is told; here they are.
-      return notify(
-        next,
-        "owner",
-        `${seed.DEVELOPER} raised the ${nx.n.toLowerCase()} instalment, ${lakh(nx.amt)}, with ${proof.toLowerCase()}.`,
-        "payments",
-        a.time,
-      );
-    }
+    case "notify":
+      return notify(s, a.to, a.t, a.link, a.time);
     case "letter": {
       const nx = nextInstalment(s);
       if (!nx || s.letters.includes(nx.n)) return s;
@@ -292,14 +198,6 @@ export function reduce(s: DemoState, a: Action): DemoState {
         a.time,
       );
     }
-    case "change":
-      return notify(
-        s,
-        "builder",
-        `${seed.PEOPLE.owner} asked for a change to the ${roomName(a.room).toLowerCase()} specification. Reply with the cost now and later.`,
-        "site-req",
-        a.time,
-      );
     case "studioPick":
       return { ...s, studio: { ...s.studio, draft: pick(s.studio.draft, a.k, a.name) } };
     case "studioReset":
@@ -335,21 +233,8 @@ export function reduce(s: DemoState, a: Action): DemoState {
             ? { ...v, st: "saved" as const }
             : v,
       );
-      const added: seed.Decision[] = siteWorkFrom(s, last).map(([title, now, later], i) => ({
-        sample: true,
-        id: `s${last.n}-${i}`,
-        from: `Design studio, version ${last.n}`,
-        room: /fridge|Dishwasher/.test(title) ? "kitchen" : "living",
-        title,
-        why: "Comes from the agreed design. The site team needs this before plaster.",
-        now,
-        later,
-        by: `Before plaster, ${wk(18)}`,
-        st: "open",
-      }));
       const next = {
         ...s,
-        decisions: [...s.decisions, ...added],
         studio: { versions, from: last.n, draft: last.cfg },
       };
       const by = a.role === "owner" ? seed.PEOPLE.owner : firstName(seed.PEOPLE.engineer);
@@ -357,64 +242,10 @@ export function reduce(s: DemoState, a: Action): DemoState {
         ? next
         : notify(next, last.role, `${by} accepted version ${last.n}.`, "studio", a.time);
     }
-    case "post": {
-      const u: seed.Update = {
-        sample: true,
-        w: WEEK,
-        t: a.text.trim() || "Work continued on site.",
-        st: a.stage,
-        pct: Math.max(0, Math.min(100, Math.round(a.pct))),
-        ph: a.photos,
-        ...(a.stamp === "matched" && { ver: `${TODAY}, ${a.time}, location matched the site` }),
-        ...(a.stamp === "off-site" && { unverified: true }),
-      };
-      const photos = a.photos ? `${a.photos} photo${a.photos > 1 ? "s" : ""}` : "no photos";
-      return notify(
-        { ...s, updates: [u, ...s.updates] },
-        "owner",
-        `Week ${WEEK} site update: ${u.st}, ${u.pct}% with ${photos}.`,
-        "overview",
-        a.time,
-      );
-    }
-    case "raise": {
-      if (raiseProblems(a.d).length) return s;
-      const d: seed.Decision = {
-        sample: true,
-        id: a.id,
-        from: seed.PEOPLE.engineer,
-        room: a.d.room,
-        title: a.d.title.trim(),
-        why: a.d.why.trim() || undefined,
-        now: a.d.now,
-        later: a.d.later,
-        by: a.d.by.trim(),
-        st: "open",
-      };
-      return notify(
-        { ...s, decisions: [d, ...s.decisions] },
-        "owner",
-        `Decision raised: ${d.title}. Decide by ${dayMonth(lockDate(d.by)!)}.`,
-        "decisions",
-        a.time,
-      );
-    }
     case "notice":
       return a.reachesOwner && a.text.trim()
         ? notify(s, "owner", `Notice from ${seed.DEVELOPER}: ${a.text.trim()}`, "messages", a.time)
         : s;
-    case "ask": {
-      const x = s.decisions.find((d) => d.id === a.id);
-      if (!x || !a.q.trim()) return s;
-      const next = { ...s, decisions: s.decisions.map((d) => (d.id === a.id ? { ...d, q: a.q.trim() } : d)) };
-      return notify(
-        next,
-        "builder",
-        `${seed.PEOPLE.owner} asked a question on “${x.title}”.`,
-        "site-week",
-        a.time,
-      );
-    }
     case "snagAdd":
     case "snagAssign":
     case "snagFixed":
@@ -466,8 +297,18 @@ export const paidAmount = (s: DemoState) =>
 export const saving = (s: DemoState) =>
   openDecisions(s).reduce((t, d) => t + Math.max(0, d.later - d.now), 0);
 
-export const notificationsFor = (s: DemoState, role: Role) =>
-  s.notifications.map((n, index) => ({ ...n, index })).filter((n) => n.to === role);
+const notesOf = (s: DemoState, role: Role) => (s.notes.role === role ? s.notes.list : []);
+export const notificationsFor = (s: DemoState, role: Role) => [
+  ...notesOf(s, role).map((n) => ({ ...n, to: role, index: null })),
+  ...s.notifications.map((n, index) => ({ ...n, id: `local-${index}`, index })).filter((n) => n.to === role),
+];
+/** WhatsApp messages for a role, newest first: the server's notifications, then this tab's. */
+export const whatsappFor = (s: DemoState, role: Role) => [
+  ...(s.channels[role].wa
+    ? notesOf(s, role).map((n) => ({ t: n.t, link: n.link, at: n.at, fresh: true }))
+    : []),
+  ...s.whatsapp.filter((w) => w.to === role),
+];
 export const unread = (s: DemoState, role: Role) => notificationsFor(s, role).filter((n) => n.un).length;
 
 /** The number badge on a menu item, or 0 for none. */
@@ -481,7 +322,7 @@ export function navCount(s: DemoState, role: Role, view: View): number {
         role === "owner" ? x.st === "fixed" : x.st === "open" || x.st === "fixing",
       ).length;
     case "messages":
-      return s.whatsapp.filter((w) => w.to === role && w.fresh).length;
+      return whatsappFor(s, role).filter((w) => w.fresh).length;
     default:
       return 0;
   }
@@ -492,12 +333,6 @@ export const canDecide = (role: Role, d: seed.Decision) => role === "owner" && d
 
 /** A demand is never released without proof: it must carry at least one site photo. */
 export const hasProof = (d: seed.Decision) => Number.parseInt(d.proof ?? "", 10) >= 1;
-
-/** The first record without a chain link. Records are sealed in order, so the one before it has one. */
-export const nextToSeal = (s: DemoState) => {
-  const index = s.records.findIndex((r) => !r.hash);
-  return index < 0 ? null : index;
-};
 
 /** The instalment due next: raised as a demand, or the next stage to finish. */
 export const nextInstalment = (s: DemoState) => s.payments.find((p) => p.s === "next" || p.s === "req");
@@ -563,11 +398,12 @@ export type RaiseInput = {
   by: string;
   room: FlatRoomKey;
 };
-export type RaiseProblem = "title" | "now" | "later" | "by" | "past";
-/** What's wrong with a decision before it can go to the owner: both costs, and a lock date still ahead. */
+export type RaiseProblem = "title" | "why" | "now" | "later" | "by" | "past";
+/** What's wrong with a decision before it can go to the owner: a reason, both costs, and a lock date still ahead. */
 export function raiseProblems(d: RaiseInput): RaiseProblem[] {
   const out: RaiseProblem[] = [];
   if (!d.title.trim()) out.push("title");
+  if (!d.why.trim()) out.push("why");
   if (!Number.isFinite(d.now) || d.now < 0) out.push("now");
   if (!Number.isFinite(d.later) || d.later < 0) out.push("later");
   const t = lockDate(d.by);

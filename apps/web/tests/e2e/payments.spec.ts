@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { initialState, reduce } from "@/lib/demo/state";
+import { withDemand } from "../support/demand";
 
 const rowOf = (page: Page, stage: string) =>
   page.locator("tbody tr", { has: page.getByRole("cell", { name: stage, exact: true }) });
@@ -7,17 +7,6 @@ const kv = (page: Page, label: string) =>
   page.locator(".kv > div", { has: page.locator("small", { hasText: label }) }).locator("b");
 const nav = (page: Page, name: RegExp) =>
   page.getByRole("navigation", { name: "App" }).getByRole("link", { name });
-
-/**
- * Start the tab with the plaster demand raised, made by the store's own reducer. Raising it through
- * the site engineer's Demands form is covered in site.spec.ts.
- */
-async function withDemand(page: Page) {
-  const s = reduce(initialState(), { type: "demand", photos: 3, time: "10:00", id: "p1" });
-  await page.addInitScript((json) => {
-    if (!sessionStorage.getItem("lh-demo-v1")) sessionStorage.setItem("lh-demo-v1", json);
-  }, JSON.stringify(s));
-}
 
 test("payments: the construction-linked plan with each instalment's share, amount and status", async ({
   page,
@@ -48,6 +37,16 @@ test("a raised demand shows its photo proof; releasing it with the demo code mar
   const demand = page.locator(".dec", { has: page.getByRole("heading", { name: "Plaster instalment, 5%" }) });
   await expect(demand.locator(".cost")).toContainText("Instalment₹7.4 L");
   await expect(demand.locator(".cost")).toContainText("3 site photos");
+  // The owner sees the photos themselves, not only a count.
+  await expect(demand.getByRole("img", { name: /^Site photo \d of 3$/ })).toHaveCount(3);
+  await expect
+    .poll(() =>
+      demand
+        .getByRole("img")
+        .first()
+        .evaluate((i: HTMLImageElement) => i.naturalWidth),
+    )
+    .toBe(8);
   await demand.getByRole("button", { name: "Release ₹7.4 L" }).click();
   const dlg = page.getByRole("dialog", { name: "Release and sign" });
   await dlg.getByLabel(/Code sent to/).fill("000000");

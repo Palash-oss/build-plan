@@ -15,8 +15,8 @@ describe("documents", () => {
   });
 
   it("a release adds its receipt", () => {
-    let s = reduce(initialState(), { type: "demand", photos: 3, time: "10:00", id: "p1" });
-    s = reduce(s, { type: "decide", id: "p1", ok: true, time: "10:05" });
+    const s = initialState();
+    s.payments = s.payments.map((p) => (p.n === "Plaster" ? { ...p, s: "paid" as const, d: "16 Dec" } : p));
     expect(docList(s, "owner").find((x) => x.n === "Receipt: Plaster")).toMatchObject({
       cat: "Receipts",
       meta: "₹7.4 L, paid 16 Dec",

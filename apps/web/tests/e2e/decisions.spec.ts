@@ -60,7 +60,7 @@ test("approving goes through the sign step: wrong code refused, demo code signs 
   await page.getByLabel("Viewing as").selectOption("builder");
   await page.getByRole("button", { name: "Notifications, 2 unread" }).click();
   await expect(page.getByRole("dialog", { name: "Notifications" }).locator("a.it").first()).toContainText(
-    "S. Kale approved “Add two power points on the TV wall”. Signed with OTP.",
+    "S. Kale approved “Add two power points on the TV wall”. Signed with a demo code.",
   );
 });
 

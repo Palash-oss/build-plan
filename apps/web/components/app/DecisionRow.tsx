@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Photos } from "@/components/app/Photos";
 import { SignDialog } from "@/components/app/SignDialog";
 import { useRole } from "@/components/app/role";
 import { useToast } from "@/components/ui/Toast";
 import { canDecide, hasProof } from "@/lib/demo/state";
-import { clock, useDemo } from "@/lib/demo/store";
+import { useDemo, useProblem } from "@/lib/demo/store";
 import type { Decision } from "@/lib/demo/seed";
 import { hasTour, roomName } from "@/lib/plans/flat";
 import { inr, lakh } from "@/lib/money";
@@ -19,21 +20,25 @@ export function DecisionRow({ d, full }: { d: Decision; full?: boolean }) {
   const t = useTranslations("app.dec");
   const role = useRole();
   const toast = useToast();
-  const { dispatch } = useDemo();
+  const { send } = useDemo();
+  const problem = useProblem();
   const [sign, setSign] = useState<boolean | null>(null);
   const [asking, setAsking] = useState(false);
   const q = useRef<HTMLTextAreaElement>(null);
   const pay = d.kind === "pay";
 
-  const signed = (ok: boolean) => {
-    dispatch({ type: "decide", id: d.id, ok, time: clock() });
+  const signWith = async (ok: boolean, code: string) => {
+    const no = await send({ type: "decide", id: d.id, ok, code });
+    if (no?.rule === "code") return false;
     setSign(null);
-    toast(t(ok ? (pay ? "toastReleased" : "toastApproved") : "toastDeclined"));
+    toast(no ? problem(no) : t(ok ? (pay ? "toastReleased" : "toastApproved") : "toastDeclined"));
+    return true;
   };
-  const send = () => {
+  const sendQuestion = async () => {
     const v = q.current?.value.trim() ?? "";
     if (!v) return toast(t("toastEmpty"));
-    dispatch({ type: "ask", id: d.id, q: v, time: clock() });
+    const no = await send({ type: "ask", id: d.id, q: v });
+    if (no) return toast(problem(no));
     setAsking(false);
     toast(t("toastAsked", { name: d.from.split(",")[0] }));
   };
@@ -81,6 +86,7 @@ export function DecisionRow({ d, full }: { d: Decision; full?: boolean }) {
           </div>
         </div>
       )}
+      {d.photos && <Photos links={d.photos} />}
       {d.at && <span className="sm muted">{d.at}</span>}
       {d.q && (
         <p className="sm">
@@ -125,14 +131,14 @@ export function DecisionRow({ d, full }: { d: Decision; full?: boolean }) {
         <div className="askbox">
           <textarea className="in" aria-label={t("yourQuestionLabel")} ref={q} autoFocus />
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn pri sm" type="button" onClick={send}>
+            <button className="btn pri sm" type="button" onClick={() => void sendQuestion()}>
               {t("send")}
             </button>
           </div>
         </div>
       )}
       {sign !== null && (
-        <SignDialog x={d} ok={sign} onSigned={() => signed(sign)} onClose={() => setSign(null)} />
+        <SignDialog x={d} ok={sign} onSign={(code) => signWith(sign, code)} onClose={() => setSign(null)} />
       )}
     </div>
   );

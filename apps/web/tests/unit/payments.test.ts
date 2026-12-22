@@ -3,18 +3,15 @@ import { LOAN, TOTAL } from "@/lib/demo/seed";
 import {
   approvedChanges,
   bankPaid,
+  hasProof,
   initialState,
   loanShares,
   nextInstalment,
   notificationsFor,
-  openDemands,
   receipts,
   reduce,
 } from "@/lib/demo/state";
 import { lakh, rs } from "@/lib/money";
-
-const raise = (s = initialState(), photos = 3) =>
-  reduce(s, { type: "demand", photos, time: "10:00", id: "p1" });
 
 describe("home loan shares", () => {
   const rows = loanShares(initialState());
@@ -49,59 +46,45 @@ describe("home loan shares", () => {
   });
 });
 
-describe("payment demands", () => {
-  it("the developer raises the next instalment with its photo proof, and the owner is told", () => {
-    const s = raise();
-    const d = openDemands(s)[0]!;
-    expect(d).toMatchObject({
-      kind: "pay",
-      title: "Plaster instalment, 5%",
-      amt: rs(740_000),
-      proof: "3 site photos",
-      stage: "Plaster",
-      sample: true,
-    });
-    expect(s.payments.find((p) => p.n === "Plaster")!.s).toBe("req");
-    expect(notificationsFor(s, "owner")[0]).toMatchObject({
-      t: "Orbit Developers raised the plaster instalment, ₹7.4 L, with 3 site photos.",
-      link: "payments",
-    });
-    expect(openDemands(raise(initialState(), 1))[0]!.proof).toBe("1 site photo");
-  });
+describe("payments on screen", () => {
+  const released = () => {
+    const s = initialState();
+    s.payments = s.payments.map((p) =>
+      p.n === "Plaster" ? { ...p, s: "paid", d: "16 Dec" } : p.n === "Flooring" ? { ...p, s: "next" } : p,
+    );
+    return s;
+  };
 
-  it("no photo, no demand; and a demand without proof can't be released", () => {
-    const s0 = initialState();
-    expect(raise(s0, 0)).toBe(s0);
-    const s = raise();
-    for (const proof of [undefined, "", "No photos attached", "0 site photos"]) {
-      const bare = { ...s, decisions: s.decisions.map((d) => (d.id === "p1" ? { ...d, proof } : d)) };
-      expect(reduce(bare, { type: "decide", id: "p1", ok: true, time: "10:05" })).toBe(bare);
-      // The owner can still turn it down.
-      expect(openDemands(reduce(bare, { type: "decide", id: "p1", ok: false, time: "10:05" }))).toEqual([]);
-    }
-  });
-
-  it("releasing it marks the stage paid, adds a receipt and a signed record", () => {
-    let s = raise();
-    expect(receipts(s)).toHaveLength(5);
-    s = reduce(s, { type: "decide", id: "p1", ok: true, time: "10:05" });
-    expect(s.payments.find((p) => p.n === "Plaster")).toMatchObject({ s: "paid", d: "16 Dec" });
-    expect(receipts(s).at(-1)).toEqual({
+  it("a paid instalment has a receipt, and the next one is due", () => {
+    expect(receipts(initialState())).toHaveLength(5);
+    expect(receipts(released()).at(-1)).toEqual({
       n: "Receipt: Plaster",
       cat: "Receipts",
       meta: "₹7.4 L, paid 16 Dec",
       st: "ok",
     });
-    expect(s.records.at(-1)).toMatchObject({ what: "Released: Plaster instalment, 5%", amount: rs(740_000) });
-    expect(nextInstalment(s)!.n).toBe("Flooring");
+    expect(nextInstalment(released())!.n).toBe("Flooring");
   });
 
   it("approved changes count design changes, not payments", () => {
-    let s = raise();
-    s = reduce(s, { type: "decide", id: "p1", ok: true, time: "10:05" });
+    const s = initialState();
+    const [d] = s.decisions;
     const before = approvedChanges(s);
-    s = reduce(s, { type: "decide", id: "d2", ok: true, time: "10:06" });
+    s.decisions.push({ ...d!, id: "x", kind: "pay", st: "yes", now: 0, amt: rs(740_000) });
+    expect(approvedChanges(s)).toBe(before);
+    s.decisions.push({ ...d!, id: "y", st: "yes", now: rs(2400) });
     expect(approvedChanges(s) - before).toBe(rs(2400));
+  });
+
+  it("only a demand with a photo counts as proven", () => {
+    const [d] = initialState().decisions;
+    for (const [proof, ok] of [
+      [undefined, false],
+      ["", false],
+      ["0 site photos", false],
+      ["1 site photo", true],
+    ] as const)
+      expect(hasProof({ ...d!, kind: "pay", proof })).toBe(ok);
   });
 });
 
@@ -114,16 +97,5 @@ describe("bank demand letters", () => {
       link: "loan",
     });
     expect(reduce(s, { type: "letter", time: "11:01" })).toBe(s);
-  });
-});
-
-describe("specification change requests", () => {
-  it("asking for a change tells the builder, linking to Raise a decision", () => {
-    const s = reduce(initialState(), { type: "change", room: "kitchen", time: "12:00" });
-    expect(notificationsFor(s, "builder")[0]).toMatchObject({
-      t: "S. Kale asked for a change to the kitchen specification. Reply with the cost now and later.",
-      link: "site-req",
-      un: true,
-    });
   });
 });

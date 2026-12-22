@@ -10,7 +10,7 @@ import { parseRole, ROLE_COOKIE } from "@/lib/nav";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const role = parseRole((await cookies()).get(ROLE_COOKIE)?.value);
   return (
-    <DemoProvider>
+    <DemoProvider demo={demoMode()}>
       <ToastProvider>
         <Shell initialRole={role} demo={demoMode()}>
           {children}

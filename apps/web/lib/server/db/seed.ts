@@ -194,7 +194,10 @@ export async function seed(db: Db, copy = ""): Promise<boolean> {
         location_ok: u.ver ? true : null,
         sample_photos: u.ph,
         author_id: IDS.engineer,
-        created_at: new Date(weekStart(u.w) + 2 * 86_400_000).toISOString(),
+        // The stamped one was taken at 11:20, as its text says.
+        created_at: u.ver
+          ? `${day(TODAY_T)}T11:20:00+05:30`
+          : new Date(weekStart(u.w) + 2 * 86_400_000).toISOString(),
       });
 
     for (const [room, items] of Object.entries(SPECS.rooms))

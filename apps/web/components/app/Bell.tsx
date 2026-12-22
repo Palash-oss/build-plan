@@ -10,7 +10,7 @@ import type { Role } from "@/lib/nav";
 /** Notifications bell: the role's notifications, unread count, mark read, extra channels (nothing is sent). */
 export function Bell({ role }: { role: Role }) {
   const t = useTranslations("app.bell");
-  const { state, dispatch } = useDemo();
+  const { state, dispatch, send } = useDemo();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const mine = notificationsFor(state, role);
@@ -64,7 +64,10 @@ export function Bell({ role }: { role: Role }) {
               type="button"
               id="markAll"
               disabled={un === 0}
-              onClick={() => dispatch({ type: "readAll", role })}
+              onClick={() => {
+                dispatch({ type: "readAll", role });
+                void send({ type: "read" });
+              }}
             >
               {t("markAll")}
             </button>
@@ -72,11 +75,12 @@ export function Bell({ role }: { role: Role }) {
           {mine.length ? (
             mine.map((n) => (
               <Link
-                key={n.index}
+                key={n.id}
                 className={cx("it", n.un && "un")}
                 href={`/${n.link}`}
                 onClick={() => {
-                  dispatch({ type: "read", index: n.index });
+                  if (n.index !== null) dispatch({ type: "read", index: n.index });
+                  else if (n.un) void send({ type: "read", ids: [n.id] });
                   setOpen(false);
                 }}
               >
