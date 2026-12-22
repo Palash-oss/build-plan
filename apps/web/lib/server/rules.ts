@@ -74,6 +74,9 @@ async function lockDecision(db: Db, actor: Actor, id: string): Promise<[Flat, De
 const today = (f: Pick<Flat, "fixed_today">) =>
   f.fixed_today ?? new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 const timeNow = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(11, 16);
+/** Now, on the project's calendar: a sample project's fixed day at the real time of day. */
+const clock = (f: Pick<Flat, "fixed_today">) =>
+  `${today(f)}T${new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(11, 23)}+05:30`;
 
 const started = (f: Flat, weekFrom: number) => weekNumber(f.week_one, today(f)) >= weekFrom;
 
@@ -85,13 +88,18 @@ const builderOnly = (a: Actor, roles: ServerRole[], what: string) => {
   if (!roles.includes(a.role)) throw new RuleError("role", `Your role can't ${what}.`);
 };
 
-const event = (db: Db, decisionId: string, actor: Actor, action: string, text: string | null = null) =>
-  db.query("insert into decision_event (decision_id, actor_id, action, text) values ($1, $2, $3, $4)", [
-    decisionId,
-    actor.id,
-    action,
-    text,
-  ]);
+const event = (
+  db: Db,
+  flat: Flat,
+  decisionId: string,
+  actor: Actor,
+  action: string,
+  text: string | null = null,
+) =>
+  db.query(
+    "insert into decision_event (decision_id, actor_id, action, text, at) values ($1, $2, $3, $4, $5)",
+    [decisionId, actor.id, action, text, clock(flat)],
+  );
 
 const tell = (db: Db, users: (string | null)[], text: string, link: string) =>
   Promise.all(
@@ -114,6 +122,10 @@ const engineers = async (db: Db, f: Flat) =>
   ).map((r) => r.id);
 
 const isPaise = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
+
+/** A YYYY-MM-DD day that exists. */
+const isDay = (s: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 
 export type NewDecision = {
   flatId: string;
@@ -142,6 +154,7 @@ export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
     if (!isPaise(d.nowPaise)) throw no("Enter the cost now. It can be 0.");
     if (!isPaise(d.laterPaise)) throw no("Enter the cost later.");
     if (!d.lockStageId && !d.lockDate) throw no("Say when it locks: a stage or a date.");
+    if (d.lockDate && !isDay(d.lockDate)) throw no("The lock date isn't a real date.");
     if (d.lockDate && d.lockDate <= today(flat)) throw no("The lock date must be after today.");
     if (d.lockStageId) {
       const [s] = await t.query<{ week_from: number }>(
@@ -160,8 +173,8 @@ export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
       throw no("That specification isn't part of this flat.");
     const [row] = await t.query<{ id: string }>(
       `insert into decision (flat_id, kind, room, title, reason, now_paise, later_paise, lock_stage_id, lock_date,
-                             created_by, spec_item_id, spec_value)
-       values ($1, 'change', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+                             created_by, spec_item_id, spec_value, created_at)
+       values ($1, 'change', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
       [
         flat.id,
         room,
@@ -174,9 +187,10 @@ export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
         actor.id,
         d.specItemId ?? null,
         d.specItemId ? d.specValue!.trim() : null,
+        clock(flat),
       ],
     );
-    await event(t, row!.id, actor, "raised");
+    await event(t, flat, row!.id, actor, "raised");
     await audit(t, flat.id, actor.id, "decision.raised", row!.id, {
       title,
       reason,
@@ -223,13 +237,13 @@ export const raiseDemand = (
     );
     if (!m) throw new RuleError("state", "There is no instalment to raise.");
     const [row] = await t.query<{ id: string }>(
-      `insert into decision (flat_id, kind, title, amount_paise, milestone_id, created_by)
-       values ($1, 'demand', $2, $3, $4, $5) returning id`,
-      [flat.id, `${m.name} instalment, ${m.pct}%`, m.amount_paise, m.id, actor.id],
+      `insert into decision (flat_id, kind, title, amount_paise, milestone_id, created_by, created_at)
+       values ($1, 'demand', $2, $3, $4, $5, $6) returning id`,
+      [flat.id, `${m.name} instalment, ${m.pct}%`, m.amount_paise, m.id, actor.id, clock(flat)],
     );
     await t.query("update photo set decision_id = $1 where id = any($2::text[])", [row!.id, ids]);
     await t.query("update milestone set status = 'raised' where id = $1", [m.id]);
-    await event(t, row!.id, actor, "raised");
+    await event(t, flat, row!.id, actor, "raised");
     await audit(t, flat.id, actor.id, "demand.raised", row!.id, {
       milestone: m.name,
       amount_paise: m.amount_paise,
@@ -280,7 +294,7 @@ export const decide = (db: Db, actor: Actor, d: { decisionId: string; ok: boolea
     const verb = !d.ok ? "Declined" : pay ? "Released" : "Approved";
     const amount = pay ? x.amount_paise! : x.now_paise;
     await t.query("update decision set status = $2 where id = $1", [x.id, d.ok ? "approved" : "declined"]);
-    await event(t, x.id, actor, d.ok ? "approved" : "declined");
+    await event(t, flat, x.id, actor, d.ok ? "approved" : "declined");
     if (pay) {
       if (d.ok) {
         await t.query("update milestone set status = 'paid', paid_on = $2 where id = $1", [
@@ -331,7 +345,7 @@ export const undo = (db: Db, actor: Actor, d: { decisionId: string; method: stri
     if ((x.lock_date && x.lock_date <= today(flat)) || (s && started(flat, s.week_from)))
       throw new RuleError("LH-05", "This choice has locked and can't be undone.");
     await t.query("update decision set status = 'open' where id = $1", [x.id]);
-    await event(t, x.id, actor, "undone");
+    await event(t, flat, x.id, actor, "undone");
     await sign(t, flat, actor, x.id, `Undone: ${x.title}`, x.now_paise, d.method);
     await audit(t, flat.id, actor.id, "decision.undone", x.id, { was: x.status, method: d.method });
     await tell(
@@ -350,7 +364,7 @@ export const ask = (db: Db, actor: Actor, d: { decisionId: string; question: str
     const q = d.question.trim();
     if (!q) throw new RuleError("input", "Write your question first.");
     if (x.status !== "open") throw new RuleError("state", "This has already been decided.");
-    await event(t, x.id, actor, "asked", q);
+    await event(t, flat, x.id, actor, "asked", q);
     await audit(t, flat.id, actor.id, "decision.asked", x.id, { question: q });
     await tell(t, [x.created_by], `${actor.name} asked a question on “${x.title}”.`, "site-week");
   });
@@ -391,4 +405,81 @@ export const changeSpec = (db: Db, actor: Actor, d: { specItemId: string; value:
       locked ? "site-req" : "specs",
     );
     return locked ? "needs-decision" : "changed";
+  });
+
+export type NewUpdate = {
+  /** One flat, or a tower: all of it, or one floor. */
+  flatId?: string;
+  towerId?: string;
+  floor?: number;
+  stageId: string;
+  pct: number;
+  text: string;
+  photoIds: string[];
+  /** The phone said the photos were taken on site. Checked against the site boundary in Phase 8. */
+  onSite?: boolean;
+};
+
+/** A weekly update from site, to every flat it covers. Returns how many owners were told. */
+export const postUpdate = (db: Db, actor: Actor, u: NewUpdate) =>
+  db.tx(async (t) => {
+    builderOnly(actor, ["engineer"], "post an update");
+    if (!u.flatId === !u.towerId) throw new RuleError("input", "Pick a flat, a floor or a tower.");
+    if (!Number.isInteger(u.pct) || u.pct < 0 || u.pct > 100)
+      throw new RuleError("input", "Progress is a whole number from 0 to 100.");
+    const text = u.text.trim();
+    if (!text) throw new RuleError("input", "Say what happened this week.");
+    const covered = (
+      await t.query<{ id: string }>(
+        `select id from flat where case when $1::text is not null then id = $1
+           else tower_id = $2 and ($3::int is null or floor = $3) end order by id`,
+        [u.flatId ?? null, u.towerId ?? null, u.floor ?? null],
+      )
+    ).map((f) => f.id);
+    if (!covered.length) throw new RuleError("missing", "No such flat.");
+    // In id order, so two posts can't wait for each other. Refuses if any flat is outside their site.
+    const flats: Flat[] = [];
+    for (const id of covered) flats.push(await lockFlat(t, actor, id));
+    const [first] = flats as [Flat];
+    const [stage] = await t.query<{ name: string }>(
+      "select name from stage where id = $1 and project_id = $2",
+      [u.stageId, first.project_id],
+    );
+    if (!stage) throw new RuleError("input", "That stage isn't part of this project.");
+    const ids = [...new Set(u.photoIds)];
+    const free = await t.query(
+      `select 1 from photo where id = any($1::text[]) and uploaded_by = $2 and decision_id is null
+         and update_id is null and flat_id = any($3::text[])`,
+      [ids, actor.id, covered],
+    );
+    if (free.length !== ids.length) throw new RuleError("input", "Those photos can't be used here.");
+    const week = Math.max(1, weekNumber(first.week_one, today(first)));
+    const [row] = await t.query<{ id: string }>(
+      `insert into site_update (flat_id, tower_id, floor, week, stage_id, pct, text, location_ok, author_id, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+      [
+        u.flatId ?? null,
+        u.towerId ?? null,
+        u.towerId ? (u.floor ?? null) : null,
+        week,
+        u.stageId,
+        u.pct,
+        text,
+        u.onSite ?? null,
+        actor.id,
+        clock(first),
+      ],
+    );
+    await t.query("update photo set update_id = $1 where id = any($2::text[])", [row!.id, ids]);
+    for (const f of flats)
+      await audit(t, f.id, actor.id, "update.posted", row!.id, {
+        week,
+        stage: stage.name,
+        pct: u.pct,
+        photos: ids.length,
+      });
+    const owners = [...new Set(flats.map((f) => f.owner_id).filter((o) => o !== null))];
+    const photos = ids.length ? `${ids.length} photo${ids.length > 1 ? "s" : ""}` : "no photos";
+    await tell(t, owners, `Week ${week} site update: ${stage.name}, ${u.pct}% with ${photos}.`, "overview");
+    return { id: row!.id, owners: owners.length };
   });

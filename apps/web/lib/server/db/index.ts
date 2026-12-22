@@ -68,7 +68,7 @@ export function getDb(): Promise<Db> {
     const url = process.env.DATABASE_URL;
     const db = url
       ? await openPostgres(url)
-      : await openPglite(process.env.DATA_DIR ?? path.join(process.cwd(), ".data/db"));
+      : await openPglite(path.join(process.env.DATA_DIR ?? path.join(process.cwd(), ".data"), "db"));
     const { migrate } = await import("./migrate");
     await migrate(db);
     // The sample project is only ever written to the local database, never to a real one.
