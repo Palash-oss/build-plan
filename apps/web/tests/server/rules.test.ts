@@ -60,7 +60,10 @@ describe("LH-01: only the flat's owner decides or releases", () => {
     for (const who of [neighbour, engineer, architect, admin])
       for (const decisionId of ["d1", pay])
         for (const ok of [true, false])
-          await expect(decide(db, who, { decisionId, ok, method })).rejects.toEqual(broke("LH-01"));
+          await expect(decide(db, who, { decisionId, ok, method })).rejects.toEqual(
+            // Another flat's owner isn't even told the decision exists.
+            broke(who === neighbour ? "missing" : "LH-01"),
+          );
     expect(await one("select count(*) n from decision where status = 'open'")).toEqual({ n: 5 });
     expect(await one("select count(*) n from signed_record")).toEqual({ n: 5 });
   });
@@ -348,6 +351,8 @@ describe("LH-05: a specification locks when its stage starts", () => {
   it("only the flat's owner can ask", async () => {
     const { id } = await spec("Walls");
     for (const who of [neighbour, engineer, architect, admin])
-      await expect(changeSpec(db, who, { specItemId: id, value: "Red" })).rejects.toEqual(broke("LH-01"));
+      await expect(changeSpec(db, who, { specItemId: id, value: "Red" })).rejects.toEqual(
+        broke(who === neighbour ? "missing" : "LH-01"),
+      );
   });
 });
