@@ -11,7 +11,8 @@ import {
   UPDATES,
 } from "@/lib/demo/seed";
 import { lockDate, TODAY_T, weekStart } from "@/lib/demo/timeline";
-import { SAMPLE_FLAT } from "@/lib/plans/flat";
+import threeBed from "@/lib/plans/layouts/3bhk.json";
+import twoBed from "@/lib/plans/layouts/2bhk.json";
 import type { Db } from "./index";
 
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -32,6 +33,7 @@ const NAMES = {
   tower: "t-b",
   otherTower: "t-a",
   layout: "l-3bhk",
+  layout2: "l-2bhk",
   flat: "B-1204",
   neighbourFlat: "B-1201",
   otherFlat: "A-301",
@@ -93,11 +95,8 @@ export async function seed(db: Db, copy = ""): Promise<boolean> {
     });
     await put(t, "tower", { id: IDS.tower, project_id: IDS.project, name: "B" });
     await put(t, "tower", { id: IDS.otherTower, project_id: IDS.project, name: "A" });
-    await put(t, "layout", {
-      id: IDS.layout,
-      name: "3 BHK",
-      plan_json: JSON.stringify({ rooms: SAMPLE_FLAT.rooms }),
-    });
+    await put(t, "layout", { id: IDS.layout, name: "3 BHK", plan_json: JSON.stringify(threeBed) });
+    await put(t, "layout", { id: IDS.layout2, name: "2 BHK", plan_json: JSON.stringify(twoBed) });
     const flats: [string, string, string, number, string][] = [
       [IDS.flat, IDS.tower, "1204", 12, IDS.owner],
       [IDS.neighbourFlat, IDS.tower, "1201", 12, IDS.neighbour],
