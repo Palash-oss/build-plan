@@ -755,6 +755,35 @@
       "stop": "Opt out any time here or by replying STOP.",
       "demo": "Demo: these messages are shown here, not sent.",
       "chat": "Messages from {app}"
+    },
+    "boq": {
+      "h1": "Material list",
+      "lede": "Built from the current design in the studio: what to order, how much, and roughly what it costs. Change a choice in the studio and this updates.",
+      "change": "Change choices",
+      "csv": "Download CSV",
+      "sendSite": "Send to the site team",
+      "sendContractor": "Send to the contractor",
+      "item": "Item",
+      "spec": "Specification",
+      "qty": "Quantity",
+      "rate": "Rate",
+      "amount": "Amount",
+      "total": "Total",
+      "q": "{q} {u}",
+      "toastCsv": "Material list downloaded.",
+      "toastShare": "Shared. They’ll confirm quantities before ordering.",
+      "sample": "Quantities are estimated from the plan and rates are samples; the site team confirms both before ordering."
+    },
+    "interiors": {
+      "h1": "Interiors",
+      "lede": "Studios quote on the design you already chose, so you don’t brief anyone from scratch. Work starts after possession.",
+      "partner": "Sample partner",
+      "estimate": "Estimate from your design",
+      "time": "Time on site",
+      "ask": "Ask for a detailed quote",
+      "asked": "Quote requested",
+      "toast": "{n} will call you within a day with a detailed quote.",
+      "sample": "Sample studios and estimates. {app} earns a referral fee from studios; it never changes the order they’re shown in."
     }
   },
   "ui": {

@@ -89,6 +89,8 @@ export type Action =
   | { type: "snagBack"; role: Role; id: number; why: string; time: string }
   /** Either side uploads documents to the flat; the other side is told. */
   | { type: "upload"; role: Role; files: { n: string; kb: number }[]; time: string }
+  /** Either side shares the material list; the other side is told. */
+  | { type: "boqShare"; role: Role; items: number; time: string }
   | { type: "reset" };
 
 export type SnagInput = Pick<seed.Snag, "room" | "t" | "sev" | "x" | "y" | "ph">;
@@ -431,6 +433,14 @@ export function reduce(s: DemoState, a: Action): DemoState {
         a.time,
       );
     }
+    case "boqShare":
+      return notify(
+        s,
+        a.role === "owner" ? "builder" : "owner",
+        `Material list for flat 1204 shared: ${a.items} items.`,
+        "boq",
+        a.time,
+      );
     case "read":
       return {
         ...s,
