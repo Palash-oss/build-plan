@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone),, 437–439 (flats grid), 412–418 (snag list). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone), 437–439 (flats grid), 412–418 (snag list), 419–421 and 423–424 (documents), 431–434 (WhatsApp). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -1059,4 +1059,125 @@ th.r {
 }
 .snrow.sel {
   background: var(--acc-soft);
+}
+.dgrp {
+  border-top: 1px solid var(--line);
+}
+.dgrp h4 {
+  padding: 14px 16px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.drow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+}
+.drow b {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+.drow + .drow {
+  border-top: 1px solid var(--line);
+}
+.drow svg {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .drow {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+  .drow .tag {
+    display: none;
+  }
+}
+.dlines {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.dlines i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunk);
+}
+.dlines i:nth-child(3n) {
+  width: 70%;
+}
+.sig {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--good-soft);
+  color: var(--good);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wah {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.wah b {
+  display: block;
+  font-size: 14px;
+}
+.wah span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.wav {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.wachat {
+  background: var(--sunk);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  min-height: 380px;
+  align-content: start;
+}
+.wab {
+  background: #fff;
+  border-radius: 4px 14px 14px 14px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+  max-width: 92%;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+  animation: tin 0.4s var(--spring) both;
+}
+.wab p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wab a {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--acc);
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.wab span {
+  font-size: 11px;
+  color: var(--muted);
+  justify-self: end;
 }

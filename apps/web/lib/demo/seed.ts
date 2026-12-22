@@ -465,3 +465,22 @@ export const POSSESSION = {
   promisedAt: 88,
   forecastAt: 94,
 } as const;
+
+/** Documents for flat 1204 that exist before anything is signed in the app (mockup DOCS). */
+export type DocState = "ok" | "signed" | "wait";
+export type Doc = Sample<{ n: string; cat: string; meta: string; st: DocState }>;
+export const DOCS: Doc[] = (
+  [
+    ["Agreement for sale", "Legal", "Signed 3 Oct 2026", "signed"],
+    ["Allotment letter", "Legal", "12 Sep 2026", "ok"],
+    ["RERA registration, Skyline Residences Tower B", "Approvals", "P52100000000 (sample)", "ok"],
+    ["Approved building plan", "Approvals", "Municipal approval, Jun 2026", "ok"],
+    ["Commencement certificate", "Approvals", "Jul 2026", "ok"],
+    ["Home loan sanction letter", "Loan", "Sample Bank, 28 Sep 2026", "ok"],
+    ["Occupancy certificate", "Approvals", "Expected at possession", "wait"],
+    ["Possession letter", "Handover", "At possession", "wait"],
+  ] as const
+).map(([n, cat, meta, st]) => ({ ...S, n, cat, meta, st }));
+
+/** A document uploaded in the demo: its name and size only (real uploads come with storage, Phase 3). */
+export type Upload = Sample<{ n: string; kb: number; at: string; by: Role }>;
