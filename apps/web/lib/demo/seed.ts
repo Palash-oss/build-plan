@@ -484,3 +484,17 @@ export const DOCS: Doc[] = (
 
 /** A document uploaded in the demo: its name and size only (real uploads come with storage, Phase 3). */
 export type Upload = Sample<{ n: string; kb: number; at: string; by: Role }>;
+
+/** Interior studios that quote after possession (mockup STUDIOS). k: share of a full interior they cover. */
+export type Studio = Sample<{ n: string; d: string; k: number; w: string }>;
+export const STUDIOS: Studio[] = [
+  {
+    ...S,
+    n: "Grain and Grid Interiors",
+    d: "Full interiors, modular kitchen and wardrobes",
+    k: 1,
+    w: "8 to 10 weeks",
+  },
+  { ...S, n: "Northlight Modular", d: "Modular kitchen and wardrobes only", k: 0.55, w: "5 weeks" },
+  { ...S, n: "Casa Baner Studio", d: "Furniture, lighting and soft furnishings", k: 0.38, w: "4 weeks" },
+];
