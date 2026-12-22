@@ -78,7 +78,103 @@ export type Action =
   | { type: "notice"; text: string; reachesOwner: boolean; time: string }
   /** Owner asks a question on an open decision. */
   | { type: "ask"; id: string; q: string; time: string }
+  /** Snag list. The owner reports, closes or sends back; the builder assigns and marks fixed. */
+  | { type: "snagAdd"; role: Role; s: SnagInput; time: string }
+  | { type: "snagAssign"; role: Role; id: number; who: string; due: string; time: string }
+  | { type: "snagFixed"; role: Role; id: number; fix: string; time: string }
+  | { type: "snagClose"; role: Role; id: number; time: string }
+  | { type: "snagBack"; role: Role; id: number; why: string; time: string }
   | { type: "reset" };
+
+export type SnagInput = Pick<seed.Snag, "room" | "t" | "sev" | "x" | "y" | "ph">;
+
+/**
+ * Who may do what to a snag, and when. The builder can't close a snag: only the owner can, once it's
+ * marked fixed. The reducer checks this too, so a hidden button isn't the only guard.
+ */
+export function snagActions(role: Role, st: seed.SnagState): ("assign" | "fixed" | "close" | "back")[] {
+  if (role === "owner") return st === "fixed" ? ["close", "back"] : [];
+  return st === "open" ? ["assign"] : st === "fixing" ? ["fixed"] : [];
+}
+
+/** The mockup's snag reducer, with the role rule enforced. */
+function snag(s: DemoState, a: Extract<Action, { type: `snag${string}` }>): DemoState {
+  const owner = seed.PEOPLE.owner;
+  if (a.type === "snagAdd") {
+    const t = a.s.t.trim();
+    if (a.role !== "owner" || !t) return s;
+    const id = Math.max(0, ...s.snags.map((x) => x.id)) + 1;
+    const x: seed.Snag = { sample: true, ...a.s, t, id, st: "open", at: TODAY, ph: Math.max(1, a.s.ph) };
+    return notify(
+      { ...s, snags: [x, ...s.snags] },
+      "builder",
+      `${owner} reported snag ${id}: ${t}.`,
+      "snags",
+      a.time,
+    );
+  }
+  const x = s.snags.find((z) => z.id === a.id);
+  const may = (k: ReturnType<typeof snagActions>[number]) => x && snagActions(a.role, x.st).includes(k);
+  const set = (patch: Partial<seed.Snag>, drop: ("fix" | "who" | "due" | "back")[] = []) =>
+    s.snags.map((z) => {
+      if (z.id !== a.id) return z;
+      const n = { ...z, ...patch };
+      for (const k of drop) delete n[k];
+      return n;
+    });
+  switch (a.type) {
+    case "snagAssign": {
+      if (!may("assign")) return s;
+      const who = a.who.trim() || "Site team";
+      const due = a.due.trim() || "Soon";
+      return notify(
+        { ...s, snags: set({ st: "fixing", who, due }, ["back"]) },
+        "owner",
+        `Snag ${a.id} (${x!.t}) is being fixed by ${who}, due ${due}.`,
+        "snags",
+        a.time,
+      );
+    }
+    case "snagFixed":
+      if (!may("fixed")) return s;
+      return notify(
+        { ...s, snags: set({ st: "fixed", fix: a.fix.trim() || "Fixed." }) },
+        "owner",
+        `Snag ${a.id} marked fixed: ${x!.t}. Please check it.`,
+        "snags",
+        a.time,
+      );
+    case "snagClose":
+      if (!may("close")) return s;
+      return notify(
+        { ...s, snags: set({ st: "closed" }) },
+        "builder",
+        `${owner} confirmed snag ${a.id} is fixed.`,
+        "snags",
+        a.time,
+      );
+    case "snagBack": {
+      if (!may("back")) return s;
+      const why = a.why.trim();
+      // Back to open: the last fix and who had it are cleared, so the builder assigns it again.
+      return notify(
+        {
+          ...s,
+          snags: set({ st: "open", ...(why && { back: why }) }, [
+            "fix",
+            "who",
+            "due",
+            ...(why ? [] : ["back" as const]),
+          ]),
+        },
+        "builder",
+        `${owner} reopened snag ${a.id}${why ? `: ${why}` : "."}`,
+        "snags",
+        a.time,
+      );
+    }
+  }
+}
 
 function notify(s: DemoState, to: Role, t: string, link: View, time: string): DemoState {
   const n: seed.Notification = { sample: true, to, t, at: "Just now", link, un: true };
@@ -311,6 +407,12 @@ export function reduce(s: DemoState, a: Action): DemoState {
         a.time,
       );
     }
+    case "snagAdd":
+    case "snagAssign":
+    case "snagFixed":
+    case "snagClose":
+    case "snagBack":
+      return snag(s, a);
     case "read":
       return {
         ...s,

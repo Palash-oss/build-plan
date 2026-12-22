@@ -2,6 +2,8 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+/* Screen state names that are also Tailwind utilities: a snag "fixed" must not become position: fixed. */
+@source not inline("fixed");
 
 @import "../styles/fonts.css";
 @import "../styles/tokens.css";
