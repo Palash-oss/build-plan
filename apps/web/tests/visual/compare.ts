@@ -18,6 +18,13 @@ export type Side = {
    * at the pair), never to hide a difference in something the app already has.
    */
   strip?: string[];
+  /** CSS for the mockup only: the fix the app has for a mockup bug, so the rest is still compared. */
+  css?: string;
+  /**
+   * The sample-data line, added at the end of the mockup's section. Only for screens where the mockup
+   * forgets it and the app has it, so its look and place are compared instead of shifting the page.
+   */
+  sampleLine?: string;
 };
 export type Pair = {
   name: string;
@@ -90,12 +97,19 @@ async function shoot(page: Page, side: Side, mask: string[]) {
   await settle(page, side.selector);
   // The app's sticky bar (the phone top bar) would be captured over whatever section is scrolled under
   // it; unstick it in both shots so a section is compared on its own.
-  await page.addStyleTag({ content: ".side{position:static!important}" });
+  await page.addStyleTag({ content: `.side{position:static!important}${side.css ?? ""}` });
   if (side.strip?.length)
     await page.evaluate(
       (sels) => sels.forEach((s) => document.querySelectorAll(s).forEach((n) => n.remove())),
       side.strip,
     );
+  if (side.sampleLine)
+    await el.evaluate((root, text) => {
+      const p = document.createElement("p");
+      p.className = "sample";
+      p.textContent = text;
+      root.append(p);
+    }, side.sampleLine);
   const png = PNG.sync.read(await el.screenshot({ animations: "disabled", caret: "hide" }));
   // Mask rectangles relative to the section, in CSS pixels × device pixel ratio. (Playwright's own
   // mask option misplaces boxes when the section is taller than the viewport.)

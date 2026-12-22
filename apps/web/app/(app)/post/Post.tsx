@@ -23,6 +23,7 @@ const reach = (to: Target): Flat[] =>
 /** Post from phone (mockup V.post): the site engineer's weekly update, made for a phone on site. */
 export function Post() {
   const t = useTranslations("app.post");
+  const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
   const { dispatch } = useDemo();
@@ -243,6 +244,7 @@ export function Post() {
           )}
         </div>
       </div>
+      <p className="sample">{tApp("sample")}</p>
     </>
   );
 }

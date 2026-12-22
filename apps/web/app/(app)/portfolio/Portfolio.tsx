@@ -23,6 +23,7 @@ const HIGHLIGHTS: Highlight[] = ["sold", "dec", "pay", "sn"];
 /** All flats (mockup V.portfolio): every flat by tower and floor, highlights, a panel per flat, notices. */
 export function Portfolio() {
   const t = useTranslations("app.portfolio");
+  const tApp = useTranslations("app");
   const toast = useToast();
   const { state } = useDemo();
   const [tower, setTower] = useState<Tower>("B");
@@ -181,6 +182,7 @@ export function Portfolio() {
         </div>
       </div>
       {notice && <Notice tower={tower} onClose={() => setNotice(false)} flats={flats} />}
+      <p className="sample">{tApp("sample")}</p>
     </>
   );
 }

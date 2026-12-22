@@ -9,18 +9,21 @@ import { lakh } from "@/lib/money";
 /** Demands (mockup V['site-pay']): the developer raises the next instalment with proof photos. */
 export function SitePay() {
   const t = useTranslations("app.sitePay");
+  const tApp = useTranslations("app");
   const role = useRole();
   const toast = useToast();
   const { state, dispatch } = useDemo();
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [problem, setProblem] = useState<"noPhotos" | "confirm" | null>(null);
   const nx = state.payments.find((p) => p.s === "next");
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget.elements as unknown as { ok: HTMLInputElement; photos: HTMLInputElement };
-    if (!f.ok.checked) return setUnconfirmed(true);
-    setUnconfirmed(false);
-    dispatch({ type: "demand", photos: f.photos.files?.length ?? 0, time: clock(), id: `p${Date.now()}` });
+    const photos = f.photos.files?.length ?? 0;
+    if (!photos) return setProblem("noPhotos");
+    if (!f.ok.checked) return setProblem("confirm");
+    setProblem(null);
+    dispatch({ type: "demand", photos, time: clock(), id: `p${Date.now()}` });
     toast(t("toast"));
   };
 
@@ -73,20 +76,27 @@ export function SitePay() {
             <div className="bd" style={{ display: "grid", gap: 14 }}>
               <label className="f">
                 {t("photos")}
-                <input className="in" type="file" name="photos" accept="image/*" multiple />
+                <input
+                  className="in"
+                  type="file"
+                  name="photos"
+                  accept="image/*"
+                  multiple
+                  aria-invalid={problem === "noPhotos"}
+                />
               </label>
               <label className="row sm">
                 <input
                   type="checkbox"
                   name="ok"
                   style={{ width: 18, height: 18 }}
-                  aria-invalid={unconfirmed}
+                  aria-invalid={problem === "confirm"}
                 />
                 {t("complete", { stage: nx.n })}
               </label>
-              {unconfirmed && (
+              {problem && (
                 <p className="sm err" role="alert">
-                  {t("confirm")}
+                  {t(problem)}
                 </p>
               )}
               <button className="btn pri" type="submit">
@@ -101,6 +111,7 @@ export function SitePay() {
           </div>
         )}
       </div>
+      <p className="sample">{tApp("sample")}</p>
     </>
   );
 }

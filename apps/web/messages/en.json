@@ -237,7 +237,6 @@
       "builder": "site engineer"
     },
     "projSize": "{bhk} BHK, {area} m² carpet",
-    "soon": "This screen arrives in Phase 2, built on sample data.",
     "sample": "Sample project, people and amounts. Renders are of a sample 3-bedroom flat.",
     "decisions": {
       "h1": "Decisions",
@@ -540,6 +539,7 @@
       "form": "Raise {amt} for {stage}",
       "photos": "Proof photos",
       "complete": "{stage} is complete on flat 1204",
+      "noPhotos": "Add at least one photo of the finished stage.",
       "confirm": "Confirm the stage is complete first.",
       "raise": "Raise demand",
       "one": "Only one demand can be open at a time.",

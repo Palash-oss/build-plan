@@ -75,8 +75,14 @@ test("journey: the engineer raises the demand with photos; the owner sees it in 
   const form = page.locator("form.card");
   await expect(form.getByRole("heading")).toHaveText("Raise ₹7.4 L for plaster");
   await form.getByRole("button", { name: "Raise demand" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Confirm the stage is complete first.");
+  await expect(form.getByRole("alert")).toHaveText("Add at least one photo of the finished stage.");
+  await form.getByLabel("Plaster is complete on flat 1204").check();
+  await form.getByRole("button", { name: "Raise demand" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Add at least one photo of the finished stage.");
+  await form.getByLabel("Plaster is complete on flat 1204").uncheck();
   await form.getByLabel("Proof photos").setInputFiles([photo("a.png"), photo("b.png")]);
+  await form.getByRole("button", { name: "Raise demand" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Confirm the stage is complete first.");
   await form.getByLabel("Plaster is complete on flat 1204").check();
   await form.getByRole("button", { name: "Raise demand" }).click();
   await expect(page.locator(".toast")).toHaveText("Demand raised. The owner has been notified.");
