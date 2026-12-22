@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,6 +13,9 @@ process.env.DEMO_OFF_PORT = String(DEMO_OFF_PORT);
 // A new database for every run, one per server: two processes can't open the same one.
 // (Workers load this file too, and inherit the folder.)
 const DATA = (process.env.E2E_DATA ??= mkdtempSync(path.join(tmpdir(), "livehome-e2e-")));
+
+/** What a stand-in render worker signs in with (tests/support/worker.ts). */
+const RENDER_SECRET = (process.env.RENDER_SECRET ??= randomBytes(24).toString("hex"));
 
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
 const phone = {
@@ -76,7 +80,7 @@ export default defineConfig({
       // Never reuse: a stale server would test an old build.
       reuseExistingServer: false,
       timeout: 240_000,
-      env: { DATA_DIR: path.join(DATA, "main") },
+      env: { DATA_DIR: path.join(DATA, "main"), RENDER_SECRET },
     },
     {
       command: "node tests/support/start-demo-off.mjs",

@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DECISIONS, DEMO_CODE, PAYMENTS, RECORDS, SPECS, UPDATES } from "@/lib/demo/seed";
+import twoBed from "@/lib/plans/layouts/2bhk.json";
+import threeBed from "@/lib/plans/layouts/3bhk.json";
 import { VERSIONS } from "@/lib/studio/catalogue";
 import { ACCESS, type RouteKey } from "@/lib/server/api";
 import type { Db } from "@/lib/server/db";
@@ -124,6 +126,22 @@ const GOOD: Record<RouteKey, () => Promise<[string, unknown?]> | [string, unknow
   "POST /api/specs/[id]": async () => [await spec(), { value: "Sage" }],
   "GET /api/notifications": () => [""],
   "POST /api/notifications/read": () => ["", {}],
+  "GET /api/layouts": () => [""],
+  "POST /api/layouts": () => ["", { name: "Corner flat", plan: twoBed }],
+  "GET /api/layouts/[id]": () => [ids.layout],
+  "POST /api/layouts/[id]": () => [ids.layout, { plan: threeBed }],
+  "POST /api/layouts/[id]/renders": () => [ids.layout],
+  "POST /api/render-jobs/[id]/retry": async () => {
+    const [j] = await db.query<{ id: string }>(
+      "insert into render_job (layout_id, version, kind, state, status) values ($1, 1, 'cutaway', 'finished', 'failed') returning id",
+      [ids.layout],
+    );
+    return [j!.id];
+  },
+  "GET /api/renders/[id]": () => ["nope"],
+  "POST /api/worker/claim": () => [""],
+  "POST /api/worker/jobs/[id]/result": () => ["nope", PHOTO],
+  "POST /api/worker/jobs/[id]/failure": () => ["nope", {}],
 };
 
 /** What section 2 allows, written out again here so a change to ACCESS alone fails. */
@@ -150,6 +168,17 @@ const EXPECTED: Record<RouteKey, string[]> = {
   "POST /api/specs/[id]": ["owner"],
   "GET /api/notifications": EVERYONE,
   "POST /api/notifications/read": EVERYONE,
+  "GET /api/layouts": ["admin"],
+  "POST /api/layouts": ["admin"],
+  "GET /api/layouts/[id]": ["admin"],
+  "POST /api/layouts/[id]": ["admin"],
+  "POST /api/layouts/[id]/renders": ["admin"],
+  "POST /api/render-jobs/[id]/retry": ["admin"],
+  "GET /api/renders/[id]": [],
+  // The render worker's own routes: no person can use them. Tested with the secret in renders.test.ts.
+  "POST /api/worker/claim": [],
+  "POST /api/worker/jobs/[id]/result": [],
+  "POST /api/worker/jobs/[id]/failure": [],
 };
 
 describe("every route and role", () => {
@@ -174,7 +203,8 @@ describe("every route and role", () => {
           // Signed out 401; the wrong role 403; right role, someone else's flat 404.
           const asOwner =
             p === "neighbour" && ACCESS[key] !== "open" && (ACCESS[key] as string[]).includes("owner");
-          expect(r.status, why).toBe(who === null && ACCESS[key] !== "open" ? 401 : asOwner ? 404 : 403);
+          const unknown = ACCESS[key] === "worker" || (who === null && ACCESS[key] !== "open");
+          expect(r.status, why).toBe(unknown ? 401 : asOwner ? 404 : 403);
         } else if (key.endsWith("demands") && who === "architect") {
           // Allowed to ask, but has uploaded no proof.
           expect(r.status, why).toBe(422);
