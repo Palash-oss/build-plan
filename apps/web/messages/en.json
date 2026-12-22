@@ -784,6 +784,94 @@
       "asked": "Quote requested",
       "toast": "{n} will call you within a day with a detailed quote.",
       "sample": "Sample studios and estimates. {app} earns a referral fee from studios; it never changes the order they’re shown in."
+    },
+    "newproj": {
+      "h1": "New project",
+      "lede": "Any building works the same way: start from the plan, get a 3D model, then photoreal views and the tour.",
+      "typeLabel": "Building type",
+      "types": {
+        "flat": {
+          "n": "Apartment or flat",
+          "d": "One floor in a tower"
+        },
+        "house": {
+          "n": "Independent house",
+          "d": "Bungalow or villa, up to 3 floors"
+        },
+        "shop": {
+          "n": "Shop or showroom",
+          "d": "Retail with glass front"
+        },
+        "office": {
+          "n": "Office",
+          "d": "Workspace, cabins, meeting rooms"
+        },
+        "clinic": {
+          "n": "Clinic or restaurant",
+          "d": "Public-facing, with services"
+        }
+      },
+      "how": "How the 3D model is made",
+      "step": "Step {n}",
+      "steps": {
+        "plan": {
+          "h": "The plan",
+          "p": "Upload the architect’s drawing (PDF, DWG or a photo), or draw the rooms below."
+        },
+        "trace": {
+          "h": "Traced into a model",
+          "p": "Walls, doors and windows are traced from the drawing and checked by a person, within 2 working days."
+        },
+        "model": {
+          "h": "Instant 3D",
+          "p": "A furnished 3D model updates as you edit. Walk inside it at eye height."
+        },
+        "photo": {
+          "h": "Photoreal and tour",
+          "p": "Studio views and the 360° tour are rendered overnight, then finishes change instantly."
+        }
+      },
+      "floor": {
+        "ground": "Ground floor",
+        "first": "First floor",
+        "second": "Second floor"
+      },
+      "addFloor": "Add floor",
+      "plot": "Plot {w} × {d} m, {a} m² of rooms",
+      "editor": "Plan editor. Drag on empty space to draw a room; drag a room to move it.",
+      "help": "Drag empty space to draw a room, drag a room to move it, drag a corner to resize. Arrow keys nudge, Delete removes. Click a room in 3D to find it here.",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undone": "Undone",
+      "redone": "Redone",
+      "m2": "{a} m²",
+      "m": "{v} m",
+      "by": "{w} × {d} m",
+      "newRoom": "Room {n}",
+      "loading": "Loading 3D…",
+      "noWebGL": "3D needs WebGL, which is off in this browser.",
+      "walls": "Walls",
+      "cut": "Cut walls",
+      "full": "Full height",
+      "furniture": "Furniture is placed from each room’s name",
+      "rooms": "Rooms, {floor}",
+      "roomName": "Room name",
+      "remove": "Delete {n}",
+      "x": "✕",
+      "orUpload": "Or upload the drawing",
+      "file": "Architect’s plan",
+      "got": "<b>{name}</b> received.",
+      "read": "<b>{name}</b> read automatically: {n} rooms found and drawn above. Check each name and size; a person double-checks before the photoreal views.",
+      "readDemo": "Demo: the sample flat’s rooms are used for any file.",
+      "reading": "Reading the plan: walls, doors, windows, room names…",
+      "toastRead": "Plan read. Check the rooms it found.",
+      "received": "Plan received: {name}. We’ll notify you when it’s traced.",
+      "create": "Create {type} project",
+      "sample": "Demo: the project isn’t saved and no renders are queued.",
+      "by_owner": "S. Kale",
+      "by_builder": "Vikram",
+      "started": "{by} started a new {type} project with {n} rooms.",
+      "toastCreate": "Project created. Photoreal views would be ready by tomorrow morning."
     }
   },
   "ui": {
