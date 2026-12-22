@@ -45,3 +45,7 @@ export function lockDate(text: string): number | null {
   const t = Date.UTC(year, mon, day);
   return new Date(t).getUTCDate() === day ? t : null;
 }
+
+/** The build week that `today` falls in; both are YYYY-MM-DD, and week 1 starts on `weekOne`. */
+export const weekNumber = (weekOne: string, today: string) =>
+  Math.floor((Date.parse(today) - Date.parse(weekOne)) / (7 * 86_400_000)) + 1;

@@ -1,0 +1,392 @@
+import { GENESIS, seal } from "@/lib/demo/chain";
+import { fullDate, weekNumber } from "@/lib/demo/timeline";
+import { inr, lakh } from "@/lib/money";
+import { audit } from "./audit";
+import type { Db } from "./db";
+
+/** The section 3 rules (LH-01 to LH-05). Each write is one transaction that first locks the flat. */
+
+export type ServerRole = "owner" | "engineer" | "architect" | "admin";
+export type Actor = { id: string; name: string; role: ServerRole };
+
+export class RuleError extends Error {
+  constructor(
+    /** The rule that said no, or what kind of problem it is. */
+    readonly rule: `LH-0${1 | 2 | 3 | 4 | 5 | 6}` | "role" | "input" | "missing" | "state",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Flat = {
+  id: string;
+  number: string;
+  owner_id: string | null;
+  tower_id: string;
+  floor: number;
+  project_id: string;
+  developer: string;
+  week_one: string;
+  fixed_today: string | null;
+};
+type DecisionRow = {
+  id: string;
+  flat_id: string;
+  kind: "change" | "demand";
+  title: string;
+  now_paise: number;
+  amount_paise: number | null;
+  milestone_id: string | null;
+  lock_stage_id: string | null;
+  lock_date: string | null;
+  status: "open" | "approved" | "declined";
+  created_by: string;
+  spec_item_id: string | null;
+  spec_value: string | null;
+};
+
+async function lockFlat(db: Db, id: string): Promise<Flat> {
+  const [f] = await db.query<Flat>(
+    `select f.id, f.number, f.owner_id, f.tower_id, f.floor, t.project_id, d.name developer,
+            p.week_one::text, p.fixed_today::text
+     from flat f join tower t on t.id = f.tower_id join project p on p.id = t.project_id
+       join developer d on d.id = p.developer_id
+     where f.id = $1 for update of f`,
+    [id],
+  );
+  if (!f) throw new RuleError("missing", "No such flat.");
+  return f;
+}
+
+/** Lock the decision's flat, then read the decision as it is now. */
+async function lockDecision(db: Db, id: string): Promise<[Flat, DecisionRow]> {
+  const [d] = await db.query<{ flat_id: string }>("select flat_id from decision where id = $1", [id]);
+  if (!d) throw new RuleError("missing", "No such decision.");
+  const flat = await lockFlat(db, d.flat_id);
+  const [row] = await db.query<DecisionRow>("select *, lock_date::text from decision where id = $1", [id]);
+  return [flat, row!];
+}
+
+/** Today's date in India for this project (a sample project has a fixed day). */
+const today = (f: Pick<Flat, "fixed_today">) =>
+  f.fixed_today ?? new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+const timeNow = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(11, 16);
+
+const started = (f: Flat, weekFrom: number) => weekNumber(f.week_one, today(f)) >= weekFrom;
+
+const ownerOnly = (f: Flat, a: Actor, what: string) => {
+  if (a.role !== "owner" || f.owner_id !== a.id)
+    throw new RuleError("LH-01", `Only the flat's owner can ${what}.`);
+};
+const builderOnly = (a: Actor, roles: ServerRole[], what: string) => {
+  if (!roles.includes(a.role)) throw new RuleError("role", `Your role can't ${what}.`);
+};
+
+const event = (db: Db, decisionId: string, actor: Actor, action: string, text: string | null = null) =>
+  db.query("insert into decision_event (decision_id, actor_id, action, text) values ($1, $2, $3, $4)", [
+    decisionId,
+    actor.id,
+    action,
+    text,
+  ]);
+
+const tell = (db: Db, users: (string | null)[], text: string, link: string) =>
+  Promise.all(
+    [...new Set(users)]
+      .filter((u) => u !== null)
+      .map((u) =>
+        db.query("insert into notification (user_id, text, link) values ($1, $2, $3)", [u, text, link]),
+      ),
+  );
+
+/** The site engineers whose assignment covers this flat. */
+const engineers = async (db: Db, f: Flat) =>
+  (
+    await db.query<{ id: string }>(
+      `select u.id from assignment a join app_user u on u.id = a.user_id
+       where u.role = 'engineer' and a.project_id = $1 and (a.tower_id is null or a.tower_id = $2)
+         and (a.floor_from is null or $3 between a.floor_from and a.floor_to)`,
+      [f.project_id, f.tower_id, f.floor],
+    )
+  ).map((r) => r.id);
+
+const isPaise = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
+
+export type NewDecision = {
+  flatId: string;
+  room: string;
+  title: string;
+  reason: string;
+  nowPaise: number;
+  laterPaise: number;
+  lockStageId?: string | null;
+  lockDate?: string | null;
+  /** The specification this changes, and what to (LH-05). */
+  specItemId?: string | null;
+  specValue?: string | null;
+};
+
+/** LH-02. */
+export const raiseDecision = (db: Db, actor: Actor, d: NewDecision) =>
+  db.tx(async (t) => {
+    builderOnly(actor, ["engineer", "architect"], "raise a decision");
+    const flat = await lockFlat(t, d.flatId);
+    const no = (m: string) => new RuleError("LH-02", m);
+    const [title, reason, room] = [d.title, d.reason, d.room].map((s) => (s ?? "").trim());
+    if (!title) throw no("Say what needs deciding.");
+    if (!reason) throw no("Give the reason.");
+    if (!room) throw no("Pick the room.");
+    if (!isPaise(d.nowPaise)) throw no("Enter the cost now. It can be 0.");
+    if (!isPaise(d.laterPaise)) throw no("Enter the cost later.");
+    if (!d.lockStageId && !d.lockDate) throw no("Say when it locks: a stage or a date.");
+    if (d.lockDate && d.lockDate <= today(flat)) throw no("The lock date must be after today.");
+    if (d.lockStageId) {
+      const [s] = await t.query<{ week_from: number }>(
+        "select week_from from stage where id = $1 and project_id = $2",
+        [d.lockStageId, flat.project_id],
+      );
+      if (!s) throw no("That stage isn't part of this project.");
+      if (started(flat, s.week_from)) throw no("That stage has already started.");
+    }
+    if (!d.specItemId !== !d.specValue?.trim()) throw no("Give both the specification and its new value.");
+    if (
+      d.specItemId &&
+      !(await t.query("select 1 from spec_item where id = $1 and flat_id = $2", [d.specItemId, flat.id]))
+        .length
+    )
+      throw no("That specification isn't part of this flat.");
+    const [row] = await t.query<{ id: string }>(
+      `insert into decision (flat_id, kind, room, title, reason, now_paise, later_paise, lock_stage_id, lock_date,
+                             created_by, spec_item_id, spec_value)
+       values ($1, 'change', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+      [
+        flat.id,
+        room,
+        title,
+        reason,
+        d.nowPaise,
+        d.laterPaise,
+        d.lockStageId ?? null,
+        d.lockDate ?? null,
+        actor.id,
+        d.specItemId ?? null,
+        d.specItemId ? d.specValue!.trim() : null,
+      ],
+    );
+    await event(t, row!.id, actor, "raised");
+    await audit(t, flat.id, actor.id, "decision.raised", row!.id, {
+      title,
+      reason,
+      room,
+      now_paise: d.nowPaise,
+      later_paise: d.laterPaise,
+      lock_stage_id: d.lockStageId ?? null,
+      lock_date: d.lockDate ?? null,
+    });
+    await tell(t, [flat.owner_id], `Decision raised: ${title}.`, "decisions");
+    return row!.id;
+  });
+
+/** LH-03. The photos are ones this person already uploaded for this flat. */
+export const raiseDemand = (
+  db: Db,
+  actor: Actor,
+  d: { flatId: string; photoIds: string[]; stageComplete: boolean },
+) =>
+  db.tx(async (t) => {
+    builderOnly(actor, ["engineer", "architect"], "raise a demand");
+    const flat = await lockFlat(t, d.flatId);
+    const ids = [...new Set(d.photoIds)];
+    if (!ids.length) throw new RuleError("LH-03", "Add at least one photo of the finished stage.");
+    if (d.stageComplete !== true) throw new RuleError("LH-03", "Confirm the stage is complete first.");
+    if (
+      (
+        await t.query("select 1 from decision where flat_id = $1 and kind = 'demand' and status = 'open'", [
+          flat.id,
+        ])
+      ).length
+    )
+      throw new RuleError("LH-03", "Only one demand can be open at a time.");
+    const photos = await t.query(
+      `select 1 from photo where id = any($1::text[]) and flat_id = $2 and uploaded_by = $3
+         and decision_id is null and update_id is null`,
+      [ids, flat.id, actor.id],
+    );
+    if (photos.length !== ids.length)
+      throw new RuleError("LH-03", "Those photos can't be used as proof here.");
+    const [m] = await t.query<{ id: string; name: string; pct: number; amount_paise: number }>(
+      "select id, name, pct, amount_paise from milestone where flat_id = $1 and status = 'next'",
+      [flat.id],
+    );
+    if (!m) throw new RuleError("state", "There is no instalment to raise.");
+    const [row] = await t.query<{ id: string }>(
+      `insert into decision (flat_id, kind, title, amount_paise, milestone_id, created_by)
+       values ($1, 'demand', $2, $3, $4, $5) returning id`,
+      [flat.id, `${m.name} instalment, ${m.pct}%`, m.amount_paise, m.id, actor.id],
+    );
+    await t.query("update photo set decision_id = $1 where id = any($2::text[])", [row!.id, ids]);
+    await t.query("update milestone set status = 'raised' where id = $1", [m.id]);
+    await event(t, row!.id, actor, "raised");
+    await audit(t, flat.id, actor.id, "demand.raised", row!.id, {
+      milestone: m.name,
+      amount_paise: m.amount_paise,
+      photos: ids.toSorted(),
+    });
+    const n = `${ids.length} site photo${ids.length > 1 ? "s" : ""}`;
+    await tell(
+      t,
+      [flat.owner_id],
+      `${flat.developer} raised the ${m.name.toLowerCase()} instalment, ${lakh(m.amount_paise)}, with ${n}.`,
+      "payments",
+    );
+    return row!.id;
+  });
+
+/** Add a signed record to the flat's chain (the one "Signed records" shows). */
+async function sign(
+  t: Db,
+  flat: Flat,
+  actor: Actor,
+  decisionId: string,
+  what: string,
+  amount: number,
+  method: string,
+) {
+  const [last] = await t.query<{ seq: number; hash: string }>(
+    "select seq, hash from signed_record where flat_id = $1 order by seq desc limit 1",
+    [flat.id],
+  );
+  const at = `${fullDate(Date.parse(today(flat)))}, ${timeNow()}`;
+  const link = await seal({ what, amount, by: actor.name, method, at }, { hash: last?.hash ?? GENESIS });
+  await t.query(
+    `insert into signed_record (flat_id, seq, decision_id, what, amount_paise, signed_by, method, at_text, prev_hash, hash)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [flat.id, (last?.seq ?? 0) + 1, decisionId, what, amount, actor.name, method, at, link.prev, link.hash],
+  );
+}
+
+/** LH-01, LH-04. Approve or decline a decision; release or turn down a demand. */
+export const decide = (db: Db, actor: Actor, d: { decisionId: string; ok: boolean; method: string }) =>
+  db.tx(async (t) => {
+    const [flat, x] = await lockDecision(t, d.decisionId);
+    const pay = x.kind === "demand";
+    ownerOnly(flat, actor, pay ? "release a demand" : "decide");
+    if (x.status !== "open") throw new RuleError("state", "This has already been decided.");
+    if (pay && d.ok && !(await t.query("select 1 from photo where decision_id = $1", [x.id])).length)
+      throw new RuleError("LH-03", "A demand can't be released without proof.");
+    const verb = !d.ok ? "Declined" : pay ? "Released" : "Approved";
+    const amount = pay ? x.amount_paise! : x.now_paise;
+    await t.query("update decision set status = $2 where id = $1", [x.id, d.ok ? "approved" : "declined"]);
+    await event(t, x.id, actor, d.ok ? "approved" : "declined");
+    if (pay) {
+      if (d.ok) {
+        await t.query("update milestone set status = 'paid', paid_on = $2 where id = $1", [
+          x.milestone_id,
+          today(flat),
+        ]);
+        await t.query(
+          `update milestone set status = 'next' where id = (
+             select id from milestone where flat_id = $1 and status = 'later' order by ord limit 1)`,
+          [flat.id],
+        );
+      } else await t.query("update milestone set status = 'next' where id = $1", [x.milestone_id]);
+    }
+    if (d.ok && x.spec_item_id)
+      await t.query("update spec_item set value = $2 where id = $1", [x.spec_item_id, x.spec_value]);
+    await sign(t, flat, actor, x.id, `${verb}: ${x.title}`, amount, d.method);
+    await audit(
+      t,
+      flat.id,
+      actor.id,
+      `${x.kind === "demand" ? "demand" : "decision"}.${verb.toLowerCase()}`,
+      x.id,
+      {
+        amount_paise: amount,
+        method: d.method,
+      },
+    );
+    await tell(
+      t,
+      [x.created_by, ...(await engineers(t, flat))],
+      `${actor.name} ${verb.toLowerCase()} “${x.title}”${amount ? `, ${inr(amount)}` : ""}.`,
+      pay ? "site-pay" : "records",
+    );
+  });
+
+/** LH-04. Undo is a new event, and only until the choice locks. A released payment can't be undone. */
+export const undo = (db: Db, actor: Actor, d: { decisionId: string; method: string }) =>
+  db.tx(async (t) => {
+    const [flat, x] = await lockDecision(t, d.decisionId);
+    ownerOnly(flat, actor, "undo a decision");
+    if (x.kind === "demand") throw new RuleError("state", "A payment can't be undone here.");
+    if (x.status === "open") throw new RuleError("state", "This hasn't been decided yet.");
+    if (x.spec_item_id && x.status === "approved")
+      throw new RuleError("state", "The specification has changed. Ask for a new change instead.");
+    const [s] = await t.query<{ week_from: number }>("select week_from from stage where id = $1", [
+      x.lock_stage_id,
+    ]);
+    if ((x.lock_date && x.lock_date <= today(flat)) || (s && started(flat, s.week_from)))
+      throw new RuleError("LH-05", "This choice has locked and can't be undone.");
+    await t.query("update decision set status = 'open' where id = $1", [x.id]);
+    await event(t, x.id, actor, "undone");
+    await sign(t, flat, actor, x.id, `Undone: ${x.title}`, x.now_paise, d.method);
+    await audit(t, flat.id, actor.id, "decision.undone", x.id, { was: x.status, method: d.method });
+    await tell(
+      t,
+      [x.created_by, ...(await engineers(t, flat))],
+      `${actor.name} undid the answer on “${x.title}”.`,
+      "site-req",
+    );
+  });
+
+/** The owner asks a question on an open decision or demand. */
+export const ask = (db: Db, actor: Actor, d: { decisionId: string; question: string }) =>
+  db.tx(async (t) => {
+    const [flat, x] = await lockDecision(t, d.decisionId);
+    ownerOnly(flat, actor, "ask here");
+    const q = d.question.trim();
+    if (!q) throw new RuleError("input", "Write your question first.");
+    if (x.status !== "open") throw new RuleError("state", "This has already been decided.");
+    await event(t, x.id, actor, "asked", q);
+    await audit(t, flat.id, actor.id, "decision.asked", x.id, { question: q });
+    await tell(t, [x.created_by], `${actor.name} asked a question on “${x.title}”.`, "site-week");
+  });
+
+/**
+ * LH-05. Before its stage starts, the owner changes a specification directly. After that it has locked:
+ * nothing changes, and the site team is asked to raise a decision with the cost now and later.
+ */
+export const changeSpec = (db: Db, actor: Actor, d: { specItemId: string; value: string }) =>
+  db.tx(async (t): Promise<"changed" | "needs-decision"> => {
+    const [ref] = await t.query<{ flat_id: string }>("select flat_id from spec_item where id = $1", [
+      d.specItemId,
+    ]);
+    if (!ref) throw new RuleError("missing", "No such specification.");
+    const flat = await lockFlat(t, ref.flat_id);
+    ownerOnly(flat, actor, "change the specification");
+    const value = d.value.trim();
+    if (!value) throw new RuleError("input", "Say what you'd like instead.");
+    const [s] = await t.query<{ room: string; slot: string; value: string; week_from: number | null }>(
+      `select i.room, i.slot, i.value, s.week_from from spec_item i left join stage s on s.id = i.locks_at_stage_id
+       where i.id = $1`,
+      [d.specItemId],
+    );
+    const locked = s!.week_from !== null && started(flat, s!.week_from);
+    if (!locked) await t.query("update spec_item set value = $2 where id = $1", [d.specItemId, value]);
+    await audit(t, flat.id, actor.id, locked ? "spec.requested" : "spec.changed", d.specItemId, {
+      room: s!.room,
+      slot: s!.slot,
+      from: s!.value,
+      to: value,
+    });
+    await tell(
+      t,
+      await engineers(t, flat),
+      locked
+        ? `${actor.name} asked for a locked change: ${s!.slot}, “${value}”. Raise a decision with the cost now and later.`
+        : `${actor.name} changed ${s!.slot} to “${value}”.`,
+      locked ? "site-req" : "specs",
+    );
+    return locked ? "needs-decision" : "changed";
+  });

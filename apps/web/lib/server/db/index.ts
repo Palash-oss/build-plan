@@ -1,3 +1,4 @@
+import type { PGlite } from "@electric-sql/pglite";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 
@@ -18,12 +19,16 @@ const int8 = (v: string) => {
   return n;
 };
 
-/** Postgres inside Node: development and tests. No folder means in memory. */
-export async function openPglite(dir?: string): Promise<Db> {
-  const { PGlite, types } = await import("@electric-sql/pglite");
+/** Postgres inside Node: development and tests. No folder means in memory; `snapshot` starts from a copy. */
+export async function openPglite(dir?: string, snapshot?: Blob): Promise<Db> {
+  const { PGlite } = await import("@electric-sql/pglite");
   if (dir) mkdirSync(dir, { recursive: true });
-  const pg = await PGlite.create({ dataDir: dir, parsers: { [types.INT8]: int8 } });
-  type Conn = Pick<typeof pg, "query" | "exec">;
+  // 20 is Postgres's type number for int8.
+  return wrapPglite(await PGlite.create({ dataDir: dir, loadDataDir: snapshot, parsers: { 20: int8 } }));
+}
+
+export function wrapPglite(pg: PGlite): Db {
+  type Conn = Pick<PGlite, "query" | "exec">;
   const wrap = (c: Conn, nested: boolean): Db => ({
     query: async <T>(sql: string, params: unknown[] = []) => (await c.query<T>(sql, params)).rows,
     exec: async (sql) => void (await c.exec(sql)),
