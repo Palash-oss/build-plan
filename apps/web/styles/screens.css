@@ -1,4 +1,4 @@
-/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone), 437–439 (flats grid), 412–418 (snag list), 419–421 and 423–424 (documents), 431–434 (WhatsApp), 435–436 (material list, interiors). */
+/* App screens, from mockup/index.html: lines 165–167 (page head, grid), 171–183 (figures, stages, decisions, updates, tables), 388–391 (sign step), 400–402 and 443–444 (possession), 422, 425 and 442 (letter, print), 426–430 (signed records), 215–222 (timeline, specifications), 185–203 (tour), 226–257 (design studio), 404–411 (phone), 437–439 (flats grid), 412–418 (snag list), 419–421 and 423–424 (documents), 431–434 (WhatsApp), 435–436 (material list, interiors), 270–278, 293–300, 343–345 and 440–441 (new project). */
 .ph h1 {
   font-size: clamp(28px, 3vw, 40px);
 }
@@ -1192,4 +1192,159 @@ th.r {
 .icard h3 {
   font: 600 18px var(--hf);
   letter-spacing: -0.02em;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.types button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: start;
+  display: grid;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.types button.on {
+  border-color: var(--acc);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.types button.on svg {
+  color: var(--acc);
+}
+.types svg {
+  width: 38px;
+  height: 38px;
+  color: var(--ink2);
+}
+.pl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .pl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ped {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ped svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+#p3d .ld {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.rlist {
+  display: grid;
+  gap: 0;
+}
+.rlist .rr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 36px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+}
+.rlist input {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  width: 100%;
+}
+.rlist input:focus {
+  border-color: var(--line2);
+  background: var(--panel);
+  outline: none;
+}
+.how {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.how div {
+  padding: 16px 16px 0 0;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.how b {
+  font: 400 12px var(--m);
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .how {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.hdl {
+  transition: transform 0.2s var(--spring);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hdl:hover {
+  transform: scale(1.3);
+}
+.rr {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.rr:hover,
+.rr.on {
+  background: var(--sunk);
+}
+#ped [data-ri] rect {
+  transition:
+    fill 0.25s,
+    stroke 0.25s;
+}
+.reading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.reading i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--acc);
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

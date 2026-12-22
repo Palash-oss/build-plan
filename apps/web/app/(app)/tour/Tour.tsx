@@ -75,7 +75,7 @@ export function Tour({ initial }: { initial: FlatRoomKey }) {
           <h1>{t("h1")}</h1>
           <p>{t("lede")}</p>
         </div>
-        <Link className="btn" href="/newproj">
+        <Link className="btn" href="/newproj?walk=1">
           {t("walk")}
         </Link>
       </div>

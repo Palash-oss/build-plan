@@ -9,9 +9,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,14 +27,51 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+
+  # The Playwright projects, on a machine each. Together they are every project in playwright.config.ts.
+  e2e:
+    name: e2e ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: desktop, args: --project=desktop }
+          - { name: phone, args: --project=phone }
+          - {
+              name: visual,
+              args: --project=visual-desktop --project=visual-phone,
+            }
+          # --no-deps: the 3D projects wait for the others only to have one machine's CPU to themselves.
+          - {
+              name: 3d,
+              args: --project=desktop-3d --project=phone-3d --no-deps,
+            }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
       - name: Playwright
-        run: npm run e2e
+        run: npx playwright test ${{ matrix.args }}
+        working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.name }}
           path: apps/web/playwright-report
           retention-days: 7
+
+  # The one check main requires: green only when every job above is.
+  check:
+    needs: [static, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.static.result }}" = success && test "${{ needs.e2e.result }}" = success
